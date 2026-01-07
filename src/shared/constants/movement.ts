@@ -1,16 +1,21 @@
 import { StarterPlayer, Workspace } from "@rbxts/services";
 
+export const Config = {
+	MAX_STATE_CHANGE_DEPTH: 5,
+	STATE_CHANGE_WARNING_DEPTH: 2,
+} as const;
+
 export const Speeds = {
 	WALKING: StarterPlayer.CharacterWalkSpeed,
 	RUNNING: StarterPlayer.CharacterWalkSpeed * 2,
 	CROUCHED: StarterPlayer.CharacterWalkSpeed / 2,
 	WALL_RUNNING: StarterPlayer.CharacterWalkSpeed * 2,
 	TRANSITION_BUFFER: 1,
-};
+} as const;
 
 export const Physics = {
 	DEFAULT_FRICTION: 2,
-};
+} as const;
 
 export const Detection = {
 	GROUND_SEARCH_DISTANCE: 0.25,
@@ -19,19 +24,19 @@ export const Detection = {
 	COLLISION_PART_SIZE: new Vector3(2, 3, 1),
 	COLLISION_PART_TWEEN_TIME: 0.2,
 	CAMERA_OFFSET_TWEEN_TIME: 0.1,
-};
+} as const;
 
 export const AirControl = {
 	IMPULSE: 1.5,
 	MAX_SPEED: Speeds.WALKING,
-};
+} as const;
 
 export const Crouching = {
 	OFFSET: 1.5,
 	FALL_SETTLE_THRESHOLD: 2,
 	FALL_MIN_SETTLE_TIME: 0.1,
 	FALL_MAX_SETTLE_TIME: 0.5,
-};
+} as const;
 
 const JUMP_IMPULSE = math.sqrt(2 * Workspace.Gravity * StarterPlayer.CharacterJumpHeight);
 export const Jumping = {
@@ -42,7 +47,7 @@ export const Jumping = {
 	SLIDE_UPWARD_BLEND: 0.5,
 	WALL_UPWARD_BLEND: 0.25,
 	MIN_TIME: 0.1,
-};
+} as const;
 
 export const Sliding = {
 	OFFSET: Crouching.OFFSET + 0.5,
@@ -50,15 +55,20 @@ export const Sliding = {
 	FRICTION: Physics.DEFAULT_FRICTION / 4,
 	MIN_TIME: 0.1,
 	MAX_SLOPE_ANGLE: 30,
-};
+} as const;
 
 export const WallRunning = {
 	GROUND_OFFSET: 1,
 	DEACCELERATION: 50,
 	CAMERA_TILT_ANGLE: 15,
-};
+} as const;
 
 export const TiltCharacters = {
+	R15_JOINT_CFRAMES: {
+		Neck: new CFrame(0, 1, 0),
+		LeftShoulder: new CFrame(-1, 0.5, 0),
+		RightShoulder: new CFrame(1, 0.5, 0),
+	} as const,
 	UPDATE_SEND_RATE: 0.1,
 	MAX_RENDER_DISTANCE: 100,
-};
+} as const;

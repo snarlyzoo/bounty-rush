@@ -185,14 +185,14 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 	}
 
 	private onCharacterAppearanceLoaded(character: Model): void {
-		character.GetChildren().forEach((child) => {
+		for (const child of character.GetChildren()) {
 			if (child.IsA("Accessory")) {
 				const handle = child.FindFirstChild("Handle");
 				if (handle && handle.IsA("BasePart")) {
 					handle.CanQuery = false;
 				}
 			}
-		});
+		}
 	}
 
 	private onCharacterRemoving(): void {

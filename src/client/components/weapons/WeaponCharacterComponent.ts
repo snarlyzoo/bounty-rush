@@ -1,7 +1,7 @@
 import { Component, Components } from "@flamework/components";
 import { OnRender, OnStart } from "@flamework/core";
 import Object from "@rbxts/object-utils";
-import { Players, RunService } from "@rbxts/services";
+import { Players } from "@rbxts/services";
 import { Viewmodel } from "client/classes/weapons";
 import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
@@ -88,6 +88,10 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		this.weapons[weapon.attributes.SlotType] = undefined;
 
 		Events.DropWeapon(weapon.attributes.SlotType);
+	}
+
+	getCurrentWeapon(): WeaponComponent | undefined {
+		return this.currentWeapon;
 	}
 
 	async waitForViewmodel(): Promise<Viewmodel> {

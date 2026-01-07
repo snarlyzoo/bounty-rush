@@ -193,7 +193,7 @@ class MovementCharacterComponent
 		return raycastResult;
 	}
 
-	private performCeilingCheck(distance = Detection.CEILING_SEARCH_DISTANCE): RaycastResult | undefined {
+	private performCeilingCheck(distance: number = Detection.CEILING_SEARCH_DISTANCE): RaycastResult | undefined {
 		const cframe = this.instance.CollisionPart.GetPivot();
 		const size = this.instance.CollisionPart.Size;
 		const direction = Vector3.yAxis.mul(distance);

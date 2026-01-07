@@ -14,10 +14,10 @@ export const ViewmodelConfig = {
 		["RootJoint"]: true,
 	} as const,
 	CAMERA_OFFSET_Y: -1.5,
-};
+} as const;
 
 export const ViewmodelSprings = {
 	MAX_MOVE_ANGLE: math.rad(1),
 	MAX_SWAY_ANGLE: math.rad(5),
 	CAMERA_SWAY_FACTOR: 0.25,
-};
+} as const;

@@ -8,21 +8,21 @@ import { WeaponAnimations, WeaponAttributes, WeaponInstance } from "shared/types
 import WeaponCharacterComponent from "./WeaponCharacterComponent";
 
 @Component()
-class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends WeaponInstance = WeaponInstance>
+abstract class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends WeaponInstance = WeaponInstance>
 	extends DisposableComponent<A, I>
 	implements OnStart
 {
-	constructor(private characterController: CharacterController) {
+	constructor(protected characterController: CharacterController) {
 		super();
 	}
 
-	private equipped = false;
+	protected equipped = false;
 
-	private weaponCharacter: WeaponCharacterComponent | undefined;
-	private viewmodel: Viewmodel | undefined;
+	protected weaponCharacter: WeaponCharacterComponent | undefined;
+	protected viewmodel: Viewmodel | undefined;
 
-	private characterAnimTracks: Record<keyof WeaponAnimations, AnimationTrack> | undefined;
-	private viewmodelAnimTracks: Record<keyof WeaponAnimations, AnimationTrack> | undefined;
+	protected characterAnimTracks: Record<keyof WeaponAnimations, AnimationTrack> | undefined;
+	protected viewmodelAnimTracks: Record<keyof WeaponAnimations, AnimationTrack> | undefined;
 
 	async onStart(): Promise<void> {
 		await this.fetchDependencies();
@@ -59,7 +59,9 @@ class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends W
 		if (this.viewmodelAnimTracks) Object.values(this.viewmodelAnimTracks).forEach((track) => track.Stop());
 	}
 
-	private async fetchDependencies(): Promise<void> {
+	abstract activate(toggle: boolean): void;
+
+	protected async fetchDependencies(): Promise<void> {
 		try {
 			const [weaponCharacter] = this.characterController.WeaponCharacterAdded.Wait();
 			if (!weaponCharacter) throw "WeaponCharacterComponent not found";
@@ -71,7 +73,7 @@ class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends W
 		}
 	}
 
-	private loadAnimations(): void {
+	protected loadAnimations(): void {
 		const characterAnimator = this.weaponCharacter?.instance.Humanoid.Animator;
 		if (!characterAnimator) throw "Character Animator not found";
 		this.characterAnimTracks = {

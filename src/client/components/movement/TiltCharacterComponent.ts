@@ -6,12 +6,6 @@ import { TiltCharacterInstance } from "shared/types/movement";
 
 @Component()
 class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
-	private readonly R15_JOINT_CFRAMES = {
-		Neck: new CFrame(0, 1, 0),
-		LeftShoulder: new CFrame(-1, 0.5, 0),
-		RightShoulder: new CFrame(1, 0.5, 0),
-	} as const;
-
 	constructor(private cameraController: CameraController) {
 		super();
 	}
@@ -34,14 +28,14 @@ class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
 		const target = angle ?? this.lastAngle;
 
 		TweenService.Create(this.instance.Head.Neck, this.tweenInfo, {
-			C0: this.R15_JOINT_CFRAMES.Neck.mul(CFrame.Angles(target, 0, 0)),
+			C0: TiltCharacters.R15_JOINT_CFRAMES.Neck.mul(CFrame.Angles(target, 0, 0)),
 		}).Play();
 
 		if (this.instance.UpperTorso.ToolJoint !== undefined) {
 			const tool = this.instance.UpperTorso.ToolJoint.Part1?.Parent;
 
-			let leftShoulderC0 = this.R15_JOINT_CFRAMES.LeftShoulder;
-			let rightShoulderC0 = this.R15_JOINT_CFRAMES.RightShoulder;
+			let leftShoulderC0 = TiltCharacters.R15_JOINT_CFRAMES.LeftShoulder;
+			let rightShoulderC0 = TiltCharacters.R15_JOINT_CFRAMES.RightShoulder;
 			let toolJointC0;
 			if (tool !== undefined) {
 				leftShoulderC0 = leftShoulderC0.mul(CFrame.Angles(target, 0, 0));

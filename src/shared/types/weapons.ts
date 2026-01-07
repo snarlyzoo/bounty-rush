@@ -44,9 +44,7 @@ export interface WeaponAnimations {
 	Equip: Animation;
 }
 
-export interface FirearmAttributes extends WeaponAttributes {
-	Automatic: boolean;
-}
+export interface FirearmAttributes extends WeaponAttributes {}
 
 export interface FirearmInstance extends WeaponInstance {
 	Handle: BasePart & {

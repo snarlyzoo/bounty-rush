@@ -67,6 +67,13 @@ class CharacterController implements OnStart {
 			false,
 			Enum.KeyCode.G,
 		);
+
+		ContextActionService.BindAction(
+			"ActivateWeapon",
+			(...args) => this.onActivateWeaponAction(...args),
+			false,
+			Enum.UserInputType.MouseButton1,
+		);
 	}
 
 	private onCharacterAdded(character: Model): void {
@@ -128,6 +135,18 @@ class CharacterController implements OnStart {
 		if (inputState !== Enum.UserInputState.Begin) return;
 
 		this.weaponCharacter?.dropCurrentWeapon();
+	}
+
+	private onActivateWeaponAction(
+		actionName: string,
+		inputState: Enum.UserInputState,
+		inputObject: InputObject,
+	): void {
+		if (inputState === Enum.UserInputState.Begin) {
+			this.weaponCharacter?.getCurrentWeapon()?.activate(true);
+		} else if (inputState === Enum.UserInputState.End) {
+			this.weaponCharacter?.getCurrentWeapon()?.activate(false);
+		}
 	}
 }
 

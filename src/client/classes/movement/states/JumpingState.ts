@@ -14,7 +14,7 @@ class JumpingState extends MovementState {
 		const normal = floor ? groundSensor.HitNormal : Vector3.yAxis;
 
 		let jumpImpulse = Jumping.IMPULSE;
-		let jumpUpwardBlend = Jumping.UPWARD_BLEND;
+		let jumpUpwardBlend: number = Jumping.UPWARD_BLEND;
 		switch (prevStateType) {
 			case MovementStateType.Sliding:
 				jumpImpulse = Jumping.SLIDE_IMPULSE;
