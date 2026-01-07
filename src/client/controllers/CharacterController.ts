@@ -2,7 +2,7 @@ import { Components } from "@flamework/components";
 import { Controller, OnStart } from "@flamework/core";
 import { ContextActionService, Players, StarterGui, UserInputService } from "@rbxts/services";
 import Signal from "@rbxts/signal";
-import { MovementCharacterComponent, TiltCharacterComponent } from "client/components/movement";
+import { MovementCharacterComponent } from "client/components/movement";
 import { WeaponCharacterComponent } from "client/components/weapons";
 import { Events } from "client/network";
 import { SlotType } from "shared/types/weapons";
@@ -76,7 +76,6 @@ class CharacterController implements OnStart {
 			return;
 		}
 
-		this.components.addComponent<TiltCharacterComponent>(character);
 		this.movementCharacter = this.components.addComponent<MovementCharacterComponent>(character);
 		this.weaponCharacter = this.components.addComponent<WeaponCharacterComponent>(character);
 
@@ -84,7 +83,6 @@ class CharacterController implements OnStart {
 			if (health <= 0) humanoid.ChangeState(Enum.HumanoidStateType.Dead);
 		});
 		humanoid.Died.Connect(() => {
-			this.components.removeComponent<TiltCharacterComponent>(character);
 			this.components.removeComponent<MovementCharacterComponent>(character);
 			this.components.removeComponent<WeaponCharacterComponent>(character);
 		});

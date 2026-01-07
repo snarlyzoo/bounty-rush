@@ -1,4 +1,4 @@
-export const Viewmodels = {
+export const ViewmodelConfig = {
 	COLLISION_GROUP: "Viewmodel",
 	ARM_SIZE: new Vector3(0.5, 2, 0.5),
 	VALID_DESCENDANTS: {
@@ -14,4 +14,10 @@ export const Viewmodels = {
 		["RootJoint"]: true,
 	} as const,
 	CAMERA_OFFSET_Y: -1.5,
+};
+
+export const ViewmodelSprings = {
+	MAX_MOVE_ANGLE: math.rad(1),
+	MAX_SWAY_ANGLE: math.rad(5),
+	CAMERA_SWAY_FACTOR: 0.25,
 };

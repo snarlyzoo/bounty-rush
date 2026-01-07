@@ -24,7 +24,7 @@ class MovementCharacterComponent
 	extends DisposableComponent<{}, MovementCharacterInstance>
 	implements OnStart, OnPhysics, OnRender, OnTick
 {
-	constructor(private cameraController: CameraController, private tiltCharacter: TiltCharacterComponent) {
+	constructor(private cameraController: CameraController) {
 		super();
 	}
 
@@ -306,8 +306,6 @@ class MovementCharacterComponent
 	private updateTilt(): void {
 		const angle = math.asin(this.cameraController.camera.CFrame.LookVector.Y ?? 0);
 		if (math.abs(angle - this.prevTiltAngle) >= 0.01) {
-			if (this.cameraController.getCameraMode() !== Enum.CameraMode.LockFirstPerson)
-				this.tiltCharacter.update(angle);
 			Events.UpdateCharacterTilt.fire(angle);
 			this.prevTiltAngle = angle;
 		}

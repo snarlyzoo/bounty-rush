@@ -27,10 +27,6 @@ class CameraController implements OnStart, OnTick {
 				? Enum.MouseBehavior.Default
 				: Enum.MouseBehavior.LockCenter;
 	}
-
-	getCameraMode(): Enum.CameraMode {
-		return Players.LocalPlayer.CameraMode;
-	}
 }
 
 export default CameraController;
