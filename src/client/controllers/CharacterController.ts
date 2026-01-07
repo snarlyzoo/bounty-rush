@@ -1,36 +1,38 @@
-import { Controller, OnStart, OnPhysics, OnRender } from "@flamework/core";
-import { ContextActionService, Players, UserInputService } from "@rbxts/services";
-import MovementCharacter from "client/classes/movement/MovementCharacter";
+import { Components } from "@flamework/components";
+import { Controller, OnStart } from "@flamework/core";
+import { ContextActionService, Players, StarterGui, UserInputService } from "@rbxts/services";
+import Signal from "@rbxts/signal";
+import { MovementCharacterComponent, TiltCharacterComponent } from "client/components/movement";
+import { WeaponCharacterComponent } from "client/components/weapons";
 import { Events } from "client/network";
-import CameraController from "./CameraController";
+import { SlotType } from "shared/types/weapons";
 
 @Controller()
-class CharacterController implements OnStart, OnPhysics, OnRender {
-	private readonly player = Players.LocalPlayer;
+class CharacterController implements OnStart {
+	constructor(private components: Components) {}
 
-	private movementCharacter: MovementCharacter | undefined;
+	readonly WeaponCharacterAdded = new Signal<(weaponCharacter: WeaponCharacterComponent) => void>();
 
-	constructor(private cameraController: CameraController) {
-		print("CharacterController initialized");
-	}
+	private movementCharacter: MovementCharacterComponent | undefined;
+	private weaponCharacter: WeaponCharacterComponent | undefined;
 
 	onStart(): void {
-		this.player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
+		Players.LocalPlayer.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
+		this.setResetButtonCallback();
 		this.setupControls();
+
+		print("CharacterController started");
 	}
 
-	onPhysics(dt: number): void {
-		const lookVector = this.cameraController.camera.CFrame.LookVector;
-		this.movementCharacter?.update(dt, new Vector3(lookVector.X, 0, lookVector.Z).Unit);
-	}
-
-	onRender(): void {
-		if (this.movementCharacter) {
-			this.cameraController.camera.CFrame = this.cameraController.camera.CFrame.mul(
-				CFrame.Angles(0, 0, math.rad(this.movementCharacter.cameraTiltZ.Value)),
-			);
-		}
+	private setResetButtonCallback(): void {
+		const resetBindableEvent = new Instance("BindableEvent");
+		resetBindableEvent.Event.Connect(() => Events.ResetCharacter.fire());
+		const setupResetCallback = () => {
+			const [success] = pcall(() => StarterGui.SetCore("ResetButtonCallback", resetBindableEvent));
+			if (!success) task.delay(1, setupResetCallback);
+		};
+		setupResetCallback();
 	}
 
 	private setupControls(): void {
@@ -50,40 +52,44 @@ class CharacterController implements OnStart, OnPhysics, OnRender {
 			Enum.KeyCode.LeftControl,
 			Enum.KeyCode.C,
 		);
+
+		ContextActionService.BindAction(
+			"EquipWeapon",
+			(...args) => this.onEquipWeaponAction(...args),
+			false,
+			Enum.KeyCode.One,
+			Enum.KeyCode.Two,
+		);
+
+		ContextActionService.BindAction(
+			"DropCurrentWeapon",
+			(...args) => this.onDropCurrentWeaponAction(...args),
+			false,
+			Enum.KeyCode.G,
+		);
 	}
 
 	private onCharacterAdded(character: Model): void {
-		const rootPart = character.WaitForChild("HumanoidRootPart");
-		if (!rootPart || !rootPart.IsA("BasePart")) {
-			warn("HumanoidRootPart not found on character");
-			return;
-		}
 		const humanoid = character.WaitForChild("Humanoid");
 		if (!humanoid || !humanoid.IsA("Humanoid")) {
-			warn("Humanoid not found on character");
+			warn("Humanoid not found");
 			return;
 		}
+
+		this.components.addComponent<TiltCharacterComponent>(character);
+		this.movementCharacter = this.components.addComponent<MovementCharacterComponent>(character);
+		this.weaponCharacter = this.components.addComponent<WeaponCharacterComponent>(character);
 
 		humanoid.HealthChanged.Connect((health) => {
 			if (health <= 0) humanoid.ChangeState(Enum.HumanoidStateType.Dead);
 		});
-		character.DescendantRemoving.Connect((descendant) => {
-			if (descendant === rootPart) humanoid.TakeDamage(humanoid.MaxHealth);
-		});
 		humanoid.Died.Connect(() => {
-			this.movementCharacter?.destroy();
-			this.movementCharacter = undefined;
-
-			Events.CharacterDied.fire();
+			this.components.removeComponent<TiltCharacterComponent>(character);
+			this.components.removeComponent<MovementCharacterComponent>(character);
+			this.components.removeComponent<WeaponCharacterComponent>(character);
 		});
 
-		this.movementCharacter = MovementCharacter.create(character, rootPart, humanoid);
-		if (!this.movementCharacter) {
-			warn("Failed to create MovementCharacter from model");
-			return;
-		}
-
-		print("MovementCharacter created");
+		this.WeaponCharacterAdded.Fire(this.weaponCharacter);
 	}
 
 	private onJumpRequest(): void {
@@ -92,18 +98,38 @@ class CharacterController implements OnStart, OnPhysics, OnRender {
 
 	private onSprintAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
 		if (inputState === Enum.UserInputState.Begin) {
-			this.movementCharacter?.handleSprintRequest(true);
+			this.movementCharacter?.handleSprintAction(true);
 		} else if (inputState === Enum.UserInputState.End) {
-			this.movementCharacter?.handleSprintRequest(false);
+			this.movementCharacter?.handleSprintAction(false);
 		}
 	}
 
 	private onCrouchAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
 		if (inputState === Enum.UserInputState.Begin) {
-			this.movementCharacter?.handleCrouchRequest(true);
+			this.movementCharacter?.handleCrouchAction(true);
 		} else if (inputState === Enum.UserInputState.End) {
-			this.movementCharacter?.handleCrouchRequest(false);
+			this.movementCharacter?.handleCrouchAction(false);
 		}
+	}
+
+	private onEquipWeaponAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
+		if (inputState !== Enum.UserInputState.Begin) return;
+
+		if (inputObject.KeyCode === Enum.KeyCode.One) {
+			this.weaponCharacter?.equip(SlotType.Primary);
+		} else if (inputObject.KeyCode === Enum.KeyCode.Two) {
+			this.weaponCharacter?.equip(SlotType.Secondary);
+		}
+	}
+
+	private onDropCurrentWeaponAction(
+		actionName: string,
+		inputState: Enum.UserInputState,
+		inputObject: InputObject,
+	): void {
+		if (inputState !== Enum.UserInputState.Begin) return;
+
+		this.weaponCharacter?.dropCurrentWeapon();
 	}
 }
 

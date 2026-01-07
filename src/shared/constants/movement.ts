@@ -57,3 +57,8 @@ export const WallRunning = {
 	DEACCELERATION: 50,
 	CAMERA_TILT_ANGLE: 15,
 };
+
+export const TiltCharacters = {
+	UPDATE_SEND_RATE: 0.1,
+	MAX_RENDER_DISTANCE: 100,
+};

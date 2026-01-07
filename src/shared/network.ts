@@ -1,10 +1,18 @@
 import { Networking } from "@flamework/networking";
+import { SlotType } from "./types/weapons";
 
 interface ClientToServerEvents {
-	CharacterDied(): void;
+	ResetCharacter(): void;
+
+	UpdateCharacterTilt: Networking.Unreliable<(angle: number) => void>;
+
+	WeaponEquipped(slotType: SlotType): void;
+	DropWeapon(slotType: SlotType): void;
 }
 
-interface ServerToClientEvents {}
+interface ServerToClientEvents {
+	CharacterTiltChanged: Networking.Unreliable<(character: Model, angle?: number) => void>;
+}
 
 interface ClientToServerFunctions {}
 

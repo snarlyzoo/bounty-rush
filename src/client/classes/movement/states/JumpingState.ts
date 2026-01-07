@@ -34,7 +34,7 @@ class JumpingState extends MovementState {
 		if (floor) floor.ApplyImpulseAtPosition(jumpDir.mul(-jumpForce), groundSensor.HitFrame.Position);
 		groundSensor.SensedPart = undefined;
 
-		this.context.lastJumpTick = os.clock();
+		this.context.setLastJumpTick(os.clock());
 
 		return undefined;
 	}

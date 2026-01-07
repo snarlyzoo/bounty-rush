@@ -1,17 +1,20 @@
 import { Controller, OnStart, OnTick } from "@flamework/core";
-import Gizmos from "@rbxts/gizmos";
 import { Players, StarterGui, UserInputService, Workspace } from "@rbxts/services";
 
 @Controller()
 class CameraController implements OnStart, OnTick {
-	readonly camera = Workspace.CurrentCamera!;
+	readonly camera = new Instance("Camera");
 
-	private readonly player = Players.LocalPlayer;
 	private isDevConsoleRegistered = false;
 
 	onStart() {
-		this.player.CameraMode = Enum.CameraMode.LockFirstPerson;
-		//Gizmos.enabled = false;
+		this.camera.Parent = Workspace;
+
+		Players.LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson;
+
+		Workspace.CurrentCamera = this.camera;
+
+		print("CameraController started");
 	}
 
 	onTick(): void {
@@ -23,6 +26,10 @@ class CameraController implements OnStart, OnTick {
 			this.isDevConsoleRegistered && StarterGui.GetCore("DevConsoleVisible")
 				? Enum.MouseBehavior.Default
 				: Enum.MouseBehavior.LockCenter;
+	}
+
+	getCameraMode(): Enum.CameraMode {
+		return Players.LocalPlayer.CameraMode;
 	}
 }
 
