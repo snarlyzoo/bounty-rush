@@ -1,7 +1,7 @@
 import { BaseComponent, Component, Components } from "@flamework/components";
 import { OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
-import WeaponComponent from "server/components/weapons/WeaponComponent";
+import { WeaponComponent } from "server/components/weapons";
 import { Events } from "server/network";
 import { SlotType } from "shared/types/weapons";
 

@@ -1,7 +1,7 @@
 import { Component, Components } from "@flamework/components";
 import { OnRender, OnStart } from "@flamework/core";
 import { Players, RunService } from "@rbxts/services";
-import Viewmodel from "client/classes/weapons/Viewmodel";
+import { Viewmodel } from "client/classes/weapons";
 import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";

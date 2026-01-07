@@ -1,6 +1,6 @@
 import { Component } from "@flamework/components";
 import { OnStart } from "@flamework/core";
-import Viewmodel from "client/classes/weapons/Viewmodel";
+import { Viewmodel } from "client/classes/weapons";
 import CharacterController from "client/controllers/CharacterController";
 import DisposableComponent from "shared/components/DisposableComponent";
 import { WeaponAnimations, WeaponAttributes, WeaponInstance } from "shared/types/weapons";

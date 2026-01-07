@@ -2,7 +2,7 @@ import { Component } from "@flamework/components";
 import { OnPhysics, OnRender, OnStart, OnTick } from "@flamework/core";
 import Gizmos from "@rbxts/gizmos";
 import { TweenService, Workspace } from "@rbxts/services";
-import MovementStateMachine from "client/classes/movement/MovementStateMachine";
+import { MovementStateMachine } from "client/classes/movement";
 import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";
@@ -17,7 +17,6 @@ import {
 	WallRunning,
 } from "shared/constants/movement";
 import { MovementStateType, WallDirection, MovementCharacterInstance } from "shared/types/movement";
-import TiltCharacterComponent from "./TiltCharacterComponent";
 
 @Component()
 class MovementCharacterComponent
