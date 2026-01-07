@@ -41,6 +41,7 @@ export interface WeaponInstance extends Model {
 
 export interface WeaponAnimations {
 	Idle: Animation;
+	Equip: Animation;
 }
 
 export interface FirearmAttributes extends WeaponAttributes {

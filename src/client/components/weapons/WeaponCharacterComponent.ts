@@ -1,5 +1,6 @@
 import { Component, Components } from "@flamework/components";
 import { OnRender, OnStart } from "@flamework/core";
+import Object from "@rbxts/object-utils";
 import { Players, RunService } from "@rbxts/services";
 import { Viewmodel } from "client/classes/weapons";
 import CameraController from "client/controllers/CameraController";
@@ -7,7 +8,6 @@ import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";
 import { SlotType, WeaponCharacterInstance } from "shared/types/weapons";
 import WeaponComponent from "./WeaponComponent";
-import Object from "@rbxts/object-utils";
 
 @Component()
 class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterInstance> implements OnStart, OnRender {
@@ -62,17 +62,8 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		this.currentWeapon = weapon;
 		weapon.equip();
 
-		/**
-		 * Attach the weapon to the character after the next animation frame.
-		 * This ensures the weapon doesn't appear before the equip animation starts.
-		 */
-		task.spawn(() => {
-			RunService.PreAnimation.Wait();
-			if (this.currentWeapon) {
-				if (this.toolJoint) this.toolJoint.Part1 = this.currentWeapon.instance.Handle;
-				this.currentWeapon.instance.Parent = this.instance;
-			}
-		});
+		if (this.toolJoint) this.toolJoint.Part1 = this.currentWeapon.instance.Handle;
+		this.currentWeapon.instance.Parent = this.instance;
 
 		Events.WeaponEquipped.fire(slotType);
 	}

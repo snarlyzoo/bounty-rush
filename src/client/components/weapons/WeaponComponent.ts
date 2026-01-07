@@ -1,11 +1,11 @@
 import { Component } from "@flamework/components";
 import { OnStart } from "@flamework/core";
+import Object from "@rbxts/object-utils";
 import { Viewmodel } from "client/classes/weapons";
 import CharacterController from "client/controllers/CharacterController";
 import DisposableComponent from "shared/components/DisposableComponent";
 import { WeaponAnimations, WeaponAttributes, WeaponInstance } from "shared/types/weapons";
 import WeaponCharacterComponent from "./WeaponCharacterComponent";
-import Object from "@rbxts/object-utils";
 
 @Component()
 class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends WeaponInstance = WeaponInstance>
@@ -39,10 +39,15 @@ class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends W
 
 		this.equipped = true;
 
-		if (!this.characterAnimTracks || !this.viewmodelAnimTracks) throw "Animation tracks not loaded";
+		if (this.characterAnimTracks !== undefined && this.viewmodelAnimTracks !== undefined) {
+			this.characterAnimTracks.Idle.Play();
+			this.viewmodelAnimTracks.Idle.Play();
 
-		this.characterAnimTracks.Idle.Play();
-		this.viewmodelAnimTracks.Idle.Play();
+			this.characterAnimTracks.Equip.Play(0);
+			this.viewmodelAnimTracks.Equip.Play(0);
+		} else {
+			warn(`Animations not loaded for ${this.instance.Name}`);
+		}
 	}
 
 	unequip(): void {
@@ -71,12 +76,14 @@ class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends W
 		if (!characterAnimator) throw "Character Animator not found";
 		this.characterAnimTracks = {
 			Idle: characterAnimator.LoadAnimation(this.instance.Animations.Character.Idle),
+			Equip: characterAnimator.LoadAnimation(this.instance.Animations.Character.Equip),
 		};
 
 		const viewmodelAnimator = this.viewmodel?.instance.Humanoid.Animator;
 		if (!viewmodelAnimator) throw "Viewmodel Animator not found";
 		this.viewmodelAnimTracks = {
 			Idle: viewmodelAnimator.LoadAnimation(this.instance.Animations.Viewmodel.Idle),
+			Equip: viewmodelAnimator.LoadAnimation(this.instance.Animations.Viewmodel.Equip),
 		};
 	}
 }
