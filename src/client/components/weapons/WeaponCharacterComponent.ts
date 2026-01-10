@@ -33,6 +33,10 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 
 		this.fetchDependencies();
 
+		Object.values(SlotType).forEach((slotType) => {
+			if (this.weapons[slotType] !== undefined) this.equip(slotType);
+		});
+
 		this.janitor.Add(() => {
 			this.unequip();
 			this.viewmodel?.destroy();
@@ -150,9 +154,6 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 					const weapon = getWeaponComponent(child);
 					if (this.weapons[weapon.attributes.SlotType] !== undefined)
 						throw `More than one ${weapon.attributes.SlotType} weapon found`;
-
-					if (Object.keys(this.weapons).size() === 0)
-						task.defer(() => this.equip(weapon.attributes.SlotType));
 
 					this.weapons[weapon.attributes.SlotType] = weapon;
 				} catch (err) {

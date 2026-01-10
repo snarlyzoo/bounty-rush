@@ -1,7 +1,7 @@
 import { Component } from "@flamework/components";
 import ProjectileFirearmComponent from "./ProjectileFirearmComponent";
 
-@Component({ tag: "Pistol" })
-class PistolComponent extends ProjectileFirearmComponent {}
+@Component({ tag: "Rifle" })
+class RifleComponent extends ProjectileFirearmComponent {}
 
-export default PistolComponent;
+export default RifleComponent;
