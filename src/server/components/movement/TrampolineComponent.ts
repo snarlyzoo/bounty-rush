@@ -17,9 +17,10 @@ class TrampolineComponent extends BaseComponent<{}, BasePart> implements OnStart
 
 			const humanoid = model.FindFirstChildOfClass("Humanoid");
 			if (humanoid) {
+				// Players handle their own trampoline logic locally
 				if (Players.GetPlayerFromCharacter(model)) return;
 
-				humanoid.Jump = true;
+				humanoid.ChangeState(Enum.HumanoidStateType.Freefall);
 			}
 		}
 

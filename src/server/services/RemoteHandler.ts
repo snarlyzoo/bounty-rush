@@ -15,6 +15,8 @@ class RemoteHandler implements OnStart {
 
 		Events.WeaponEquipped.connect((player, slotType) => this.onWeaponEquipped(player, slotType));
 
+		Events.FireHitscan.connect((...args) => this.onFireHitscan(...args));
+
 		print("RemoteHandler started");
 	}
 
@@ -47,6 +49,8 @@ class RemoteHandler implements OnStart {
 			warn(`Failed to equip weapon for ${player.Name}: ${err}`);
 		}
 	}
+
+	private onFireHitscan(player: Player, origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void {}
 }
 
 export default RemoteHandler;

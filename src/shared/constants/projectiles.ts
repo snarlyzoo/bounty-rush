@@ -1,5 +1,4 @@
 import { Workspace } from "@rbxts/services";
-import { ProjectileModifier } from "shared/types/projectiles";
 
 export const Config = {
 	THREAD_COUNT: 8,

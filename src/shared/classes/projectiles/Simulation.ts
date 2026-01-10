@@ -1,3 +1,4 @@
+//!native
 import { RunService, Workspace } from "@rbxts/services";
 import { Queue } from "shared/classes/queues";
 import { Config, DEFAULT_PROJECTILE_MODIFIER } from "shared/constants/projectiles";

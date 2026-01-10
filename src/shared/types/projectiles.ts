@@ -15,12 +15,20 @@ export type Projectile = {
 };
 
 export type ProjectileModifier = {
-	speed?: number;
-	acceleration?: Vector3;
+	speed: number;
+	acceleration: Vector3;
 
-	lifetime?: number;
+	lifetime: number;
 
 	pvInstance?: PVInstance;
 
 	onImpact?: BindableEvent<(raycastResult: RaycastResult) => void>;
+};
+
+export type ProjectileRecord = {
+	origin: Vector3;
+	velocity: Vector3;
+	acceleration: Vector3;
+
+	lifetime: number;
 };
