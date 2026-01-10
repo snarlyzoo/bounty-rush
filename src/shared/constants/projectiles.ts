@@ -3,6 +3,7 @@ import { Workspace } from "@rbxts/services";
 export const Config = {
 	THREAD_COUNT: 8,
 	MAX_SIMULATION_TIME_FACTOR: 0.5,
+	COVERGENCE_DISTANCE: 100,
 } as const;
 
 export const DEFAULT_PROJECTILE_MODIFIER = {

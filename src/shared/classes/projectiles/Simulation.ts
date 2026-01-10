@@ -30,13 +30,8 @@ class Simulation {
 		destroyed: Set<Projectile>,
 	): void {
 		const tick = os.clock();
-		const deltaTime = tick - projectile.lastTick;
-		const nextPosition = calculatePosition(
-			projectile.position,
-			projectile.velocity,
-			projectile.acceleration,
-			deltaTime,
-		);
+		const dt = tick - projectile.lastTick;
+		const nextPosition = calculatePosition(projectile.position, projectile.velocity, projectile.acceleration, dt);
 
 		const raycastResult = Workspace.Raycast(
 			projectile.position,
@@ -55,10 +50,22 @@ class Simulation {
 		}
 
 		projectile.position = nextPosition;
-		projectile.velocity = calculateVelocity(projectile.velocity, projectile.acceleration, deltaTime);
+		projectile.velocity = calculateVelocity(projectile.velocity, projectile.acceleration, dt);
 		projectile.lastTick = tick;
 
 		this.queue.enqueue(projectile);
+	}
+
+	private calculateVisualPosition(projectile: Projectile): Vector3 {
+		if (!projectile.barrelOrigin || projectile.converged) return projectile.position;
+
+		const distanceTraveled = projectile.position.sub(projectile.origin).Magnitude;
+		const covergenceFactor = math.clamp(1 - distanceTraveled / Config.COVERGENCE_DISTANCE, 0, 1);
+		if (covergenceFactor <= 0) {
+			projectile.converged = true;
+			return projectile.position;
+		}
+		return projectile.position.add(projectile.barrelOrigin.sub(projectile.position).mul(covergenceFactor));
 	}
 
 	private handleImpactedProjectiles(impacted: Map<Projectile, RaycastResult>): void {
@@ -87,6 +94,7 @@ class Simulation {
 
 		const tick = os.clock();
 		const projectile: Projectile = {
+			origin,
 			position: origin,
 			velocity: direction.Unit.mul(speed),
 			acceleration,
@@ -100,7 +108,10 @@ class Simulation {
 			projectile.pvInstance = projectileModifier.pvInstance;
 			projectile.pvInstance.Parent = this.folder;
 		}
-
+		if (projectileModifier?.barrelOrigin) {
+			projectile.barrelOrigin = projectileModifier.barrelOrigin;
+			projectile.converged = false;
+		}
 		if (projectileModifier?.onImpact) projectile.onImpact = projectileModifier.onImpact;
 
 		this.queue.enqueue(projectile);
@@ -155,7 +166,10 @@ class Simulation {
 			const pvInstance = projectile.pvInstance;
 			if (!pvInstance) continue;
 
-			const cframe = CFrame.lookAt(projectile.position, projectile.position.add(projectile.velocity));
+			const cframe = CFrame.lookAt(
+				this.calculateVisualPosition(projectile),
+				projectile.position.add(projectile.velocity),
+			);
 			if (pvInstance.IsA("BasePart")) {
 				parts.push(pvInstance);
 				cframes.push(cframe);

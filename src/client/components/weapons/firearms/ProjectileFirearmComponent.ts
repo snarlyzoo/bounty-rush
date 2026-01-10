@@ -38,6 +38,7 @@ abstract class ProjectileFirearmComponent<
 			speed: this.attributes.ProjectileSpeed,
 			acceleration: this.attributes.ProjectileAcceleration,
 			lifetime: this.attributes.ProjectileLifetime,
+			barrelOrigin: this.instance.Handle.Barrel.WorldPosition,
 			onImpact: this.projectileImpactEvent,
 		};
 
