@@ -7,7 +7,8 @@ import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";
 import { SlotType, WeaponCharacterInstance } from "shared/types/weapons";
-import WeaponComponent from "./WeaponComponent";
+import WeaponClientComponent from "./WeaponClientComponent";
+import { getSingleComponent } from "shared/utils/components";
 
 @Component()
 class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterInstance> implements OnStart, OnRender {
@@ -25,8 +26,8 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 
 	private backpack: Backpack | undefined;
 
-	private weapons: Partial<Record<SlotType, WeaponComponent>> = {};
-	private currentWeapon: WeaponComponent | undefined;
+	private weapons: Partial<Record<SlotType, WeaponClientComponent>> = {};
+	private currentWeapon: WeaponClientComponent | undefined;
 
 	onStart(): void {
 		this.setupViewmodel();
@@ -46,14 +47,16 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 	onRender(dt: number): void {
 		this.viewmodel?.update(this.cameraController.camera.CFrame);
 
-		if (this.currentWeapon)
-			this.currentWeapon.instance
-				.GetDescendants()
-				.filter((descendant) => descendant.IsA("BasePart"))
-				.forEach((part) => {
-					part.CastShadow = false;
-					part.LocalTransparencyModifier = 0;
-				});
+		if (this.currentWeapon) {
+			for (const descendant of this.currentWeapon.instance.GetDescendants()) {
+				if (descendant.IsA("BasePart")) {
+					descendant.CastShadow = false;
+					descendant.LocalTransparencyModifier = 0;
+				} else if (descendant.IsA("ParticleEmitter")) {
+					descendant.LocalTransparencyModifier = 0;
+				}
+			}
+		}
 	}
 
 	equip(slotType: SlotType): void {
@@ -103,7 +106,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		Events.DropWeapon(weapon.attributes.SlotType);
 	}
 
-	getCurrentWeapon(): WeaponComponent | undefined {
+	getCurrentWeapon(): WeaponClientComponent | undefined {
 		return this.currentWeapon;
 	}
 
@@ -142,16 +145,14 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 			if (!backpack) throw "Backpack not found";
 			this.backpack = backpack;
 
-			const getWeaponComponent = (child: Instance): WeaponComponent => {
-				const weaponComponents = this.components.getComponents<WeaponComponent>(child);
-				if (weaponComponents.size() === 0) throw "WeaponComponent not found";
-				if (weaponComponents.size() > 1) throw "More than one WeaponComponent found";
-				return weaponComponents[0];
-			};
-
 			for (const child of backpack.GetChildren()) {
 				try {
-					const weapon = getWeaponComponent(child);
+					const weapon = getSingleComponent(
+						this.components,
+						WeaponClientComponent,
+						child,
+						"WeaponClientComponent",
+					);
 					if (this.weapons[weapon.attributes.SlotType] !== undefined)
 						throw `More than one ${weapon.attributes.SlotType} weapon found`;
 

@@ -58,7 +58,10 @@ export interface FirearmAttributes extends WeaponAttributes {
 
 export interface FirearmInstance extends WeaponInstance {
 	Handle: BasePart & {
-		Barrel: Attachment;
+		Barrel: Attachment & {
+			Flash: ParticleEmitter;
+			Smoke: ParticleEmitter;
+		};
 	};
 }
 

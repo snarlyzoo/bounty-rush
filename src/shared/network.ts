@@ -1,6 +1,6 @@
 import { Networking } from "@flamework/networking";
-import { ProjectileRecord } from "./types/projectiles";
-import { SlotType } from "./types/weapons";
+import { ProjectileRecord } from "shared/types/projectiles";
+import { HitscanFirearmInstance, ProjectileFirearmInstance, SlotType } from "shared/types/weapons";
 
 interface ClientToServerEvents {
 	ResetCharacter(): void;
@@ -11,6 +11,7 @@ interface ClientToServerEvents {
 	DropWeapon(slotType: SlotType): void;
 
 	FireHitscan(origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void;
+	FireHitscanCluster(origin: Vector3, directions: Vector3[], raycastResults: (RaycastResult | false)[]): void;
 
 	FireProjectile(origin: Vector3, direction: Vector3): void;
 }
@@ -18,8 +19,13 @@ interface ClientToServerEvents {
 interface ServerToClientEvents {
 	CharacterTiltChanged: Networking.Unreliable<(character: Model, angle?: number) => void>;
 
+	HitscanFired: Networking.Unreliable<(firearmInstance: HitscanFirearmInstance, endPosition: Vector3) => void>;
+	HitscanClusterFired: Networking.Unreliable<
+		(firearmInstance: HitscanFirearmInstance, endPositions: Vector3[]) => void
+	>;
+
 	ProjectileFired: Networking.Unreliable<
-		(caster: Player, projectileRecord: ProjectileRecord, prefab: PVInstance) => void
+		(firearmInstance: ProjectileFirearmInstance, projectileRecord: ProjectileRecord) => void
 	>;
 }
 

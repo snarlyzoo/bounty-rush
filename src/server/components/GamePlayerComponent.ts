@@ -1,9 +1,12 @@
 import { BaseComponent, Component, Components } from "@flamework/components";
 import { OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
-import { WeaponComponent } from "server/components/weapons";
 import { Events } from "server/network";
+import { WeaponComponent } from "shared/components/weapons";
+import { HitscanFirearmComponent, ProjectileFirearmComponent } from "shared/components/weapons/firearms";
+import { ProjectileRecord } from "shared/types/projectiles";
 import { SlotType } from "shared/types/weapons";
+import { getSingleComponent } from "shared/utils/components";
 
 type WeaponsMap = Partial<Record<SlotType, WeaponComponent>>;
 
@@ -53,6 +56,54 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 
 		this.currentWeapon.instance.Parent = this.backpack;
 		this.currentWeapon = undefined;
+	}
+
+	fireHitscan(origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void {
+		if (!this.character) throw "Character not found";
+		if (!this.isAlive) throw "Character is not alive";
+
+		if (!this.currentWeapon || !(this.currentWeapon instanceof HitscanFirearmComponent))
+			throw "HitscanFirearmComponent not found";
+
+		const firearm = this.currentWeapon as HitscanFirearmComponent;
+		Events.HitscanFired.except(
+			this.instance,
+			firearm.instance,
+			raycastResult ? raycastResult.Position : origin.add(direction.Unit.mul(firearm.attributes.HitscanRange)),
+		);
+	}
+
+	fireHitscanCluster(origin: Vector3, directions: Vector3[], raycastResults: (RaycastResult | false)[]): void {
+		if (!this.character) throw "Character not found";
+		if (!this.isAlive) throw "Character is not alive";
+
+		if (!this.currentWeapon || !(this.currentWeapon instanceof HitscanFirearmComponent))
+			throw "HitscanFirearmComponent not found";
+
+		const firearm = this.currentWeapon as HitscanFirearmComponent;
+		const endPositions: Vector3[] = raycastResults.map((raycastResult, index) =>
+			raycastResult
+				? raycastResult.Position
+				: origin.add(directions[index].Unit.mul(firearm.attributes.HitscanRange)),
+		);
+		Events.HitscanClusterFired.except(this.instance, firearm.instance, endPositions);
+	}
+
+	fireProjectile(origin: Vector3, direction: Vector3): void {
+		if (!this.character) throw "Character not found";
+		if (!this.isAlive) throw "Character is not alive";
+
+		if (!this.currentWeapon || !(this.currentWeapon instanceof ProjectileFirearmComponent))
+			throw "ProjectileFirearmComponent not found";
+
+		const firearm = this.currentWeapon as ProjectileFirearmComponent;
+		const projectileRecord: ProjectileRecord = {
+			origin,
+			velocity: direction.mul(firearm.attributes.ProjectileSpeed),
+			acceleration: firearm.attributes.ProjectileAcceleration,
+			lifetime: firearm.attributes.ProjectileLifetime,
+		};
+		Events.ProjectileFired.except(this.instance, firearm.instance, projectileRecord);
 	}
 
 	updateTilt(angle?: number): void {
@@ -127,17 +178,10 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 	}
 
 	private getWeaponsFromBackpack(backpack: Backpack): WeaponsMap {
-		const getWeaponComponent = (child: Instance): WeaponComponent => {
-			const weaponComponents = this.components.getComponents<WeaponComponent>(child);
-			if (weaponComponents.size() === 0) throw "WeaponComponent not found";
-			if (weaponComponents.size() > 1) throw "More than one WeaponComponent found";
-			return weaponComponents[0];
-		};
-
 		const weapons: WeaponsMap = {};
 		for (const child of backpack.GetChildren()) {
 			try {
-				const weapon = getWeaponComponent(child);
+				const weapon = getSingleComponent(this.components, WeaponComponent, child, "WeaponComponent");
 				if (weapons[weapon.attributes.SlotType] !== undefined)
 					throw `More than one ${weapon.attributes.SlotType} weapon found`;
 				weapons[weapon.attributes.SlotType] = weapon;

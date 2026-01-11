@@ -1,19 +1,18 @@
-import { Players } from "@rbxts/services";
 import { Component } from "@flamework/components";
 import { ShotgunAttributes } from "shared/types/weapons";
-import HitscanFirearmComponent from "./HitscanFirearmComponent";
+import HitscanFirearmClientComponent from "./HitscanFirearmClientComponent";
+import { Events } from "client/network";
 
-@Component({
-	tag: "Shotgun",
-	predicate: (instance) => instance.Parent === Players.LocalPlayer.FindFirstChildOfClass("Backpack"),
-})
-class ShotgunComponent extends HitscanFirearmComponent<ShotgunAttributes> {
-	override fire(): void {
+@Component({ tag: "Shotgun" })
+class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttributes> {
+	override fire() {
 		const cameraCFrame = this.cameraController.camera.CFrame;
 
 		const origin = cameraCFrame.Position;
 		const direction = cameraCFrame.LookVector;
 
+		const directions: Vector3[] = [];
+		const raycastResults: (RaycastResult | false)[] = [];
 		for (let i = 0; i < this.attributes.PelletCount; i++) {
 			const angle = math.rad(this.attributes.SpreadAngle);
 			const randomX = (math.random() - 0.5) * angle;
@@ -23,14 +22,19 @@ class ShotgunComponent extends HitscanFirearmComponent<ShotgunAttributes> {
 				CFrame.Angles(randomY, randomX, 0),
 			).LookVector;
 
-			this.fireBullet(origin, spreadDirection);
+			directions.push(spreadDirection);
+			raycastResults.push(this.fireBullet(origin, spreadDirection, false) ?? false);
 		}
+
+		this.weaponVFXManager.renderFireEffects(this);
 
 		this.characterAnimationTracks.Fire?.Play(0);
 		this.viewmodelAnimationTracks.Fire?.Play(0);
 
 		this.weaponCharacter?.instance.HumanoidRootPart.ApplyImpulse(direction.Unit.mul(-this.attributes.RecoilForce));
+
+		Events.FireHitscanCluster(origin, directions, raycastResults);
 	}
 }
 
-export default ShotgunComponent;
+export default ShotgunClientComponent;

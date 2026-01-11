@@ -1,15 +1,23 @@
 import { Component } from "@flamework/components";
 import { Flamework } from "@flamework/core";
-import { WeaponComponent } from "client/components/weapons";
+import { WeaponClientComponent } from "client/components/weapons";
 import CameraController from "client/controllers/CameraController";
 import CharacterController from "client/controllers/CharacterController";
+import WeaponVFXManager from "client/controllers/WeaponVFXManager";
 import { BurstFirearmAttributes, FirearmAttributes, FirearmInstance, FireMode } from "shared/types/weapons";
 
 const isBurstFirearmAttributes = Flamework.createGuard<BurstFirearmAttributes>();
 
 @Component()
-abstract class FirearmComponent<A extends FirearmAttributes, I extends FirearmInstance> extends WeaponComponent<A, I> {
-	constructor(protected cameraController: CameraController, characterController: CharacterController) {
+abstract class FirearmClientComponent<
+	A extends FirearmAttributes,
+	I extends FirearmInstance,
+> extends WeaponClientComponent<A, I> {
+	constructor(
+		protected cameraController: CameraController,
+		characterController: CharacterController,
+		protected weaponVFXManager: WeaponVFXManager,
+	) {
 		super(characterController);
 	}
 
@@ -20,7 +28,7 @@ abstract class FirearmComponent<A extends FirearmAttributes, I extends FirearmIn
 
 	private burstFirearmAttributes: BurstFirearmAttributes | undefined;
 
-	override async onStart(): Promise<void> {
+	override async onStart() {
 		await super.onStart();
 
 		if (this.weaponCharacter) {
@@ -75,15 +83,17 @@ abstract class FirearmComponent<A extends FirearmAttributes, I extends FirearmIn
 
 		this.fireBullet(origin, direction);
 
+		this.weaponVFXManager.renderFireEffects(this);
+
 		this.characterAnimationTracks.Fire?.Play(0);
 		this.viewmodelAnimationTracks.Fire?.Play(0);
 	}
 
-	protected abstract fireBullet(origin: Vector3, direction: Vector3): void;
+	protected abstract fireBullet(origin: Vector3, direction: Vector3): RaycastResult | undefined;
 
 	protected onImpact(raycastResult: RaycastResult): void {
 		print(raycastResult.Instance);
 	}
 }
 
-export default FirearmComponent;
+export default FirearmClientComponent;

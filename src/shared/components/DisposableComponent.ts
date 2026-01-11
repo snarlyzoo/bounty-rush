@@ -4,7 +4,7 @@ import { Janitor } from "@rbxts/janitor";
 class DisposableComponent<A extends {}, I extends Instance> extends BaseComponent<A, I> {
 	protected janitor = new Janitor();
 
-	override destroy(): void {
+	override destroy() {
 		super.destroy();
 		this.janitor.Cleanup();
 	}

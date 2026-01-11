@@ -1,5 +1,5 @@
 import { config, createSpring, Spring } from "@rbxts/ripple";
-import { Players, StarterPlayer } from "@rbxts/services";
+import { Players, RunService, StarterPlayer } from "@rbxts/services";
 import { ViewmodelConfig, ViewmodelSprings } from "shared/constants/weapons";
 import { ViewmodelInstance } from "shared/types/weapons";
 
@@ -10,7 +10,7 @@ class Viewmodel {
 
 	private static createViewmodelInstance(): ViewmodelInstance {
 		const viewmodel = Players.CreateHumanoidModelFromDescription(
-			Players.GetHumanoidDescriptionFromUserId(Players.LocalPlayer.UserId),
+			Players.GetHumanoidDescriptionFromUserId(RunService.IsStudio() ? 107484074 : Players.LocalPlayer.UserId),
 			Enum.HumanoidRigType.R6,
 		);
 

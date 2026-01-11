@@ -2,10 +2,12 @@ import { Component } from "@flamework/components";
 import CameraController from "client/controllers/CameraController";
 import CharacterController from "client/controllers/CharacterController";
 import ProjectileCaster from "client/controllers/ProjectileCaster";
+import WeaponVFXManager from "client/controllers/WeaponVFXManager";
+import { Events } from "client/network";
 import { DEFAULT_PROJECTILE_MODIFIER } from "shared/constants/projectiles";
 import { ProjectileModifier } from "shared/types/projectiles";
 import { ProjectileFirearmAttributes, ProjectileFirearmInstance } from "shared/types/weapons";
-import FirearmComponent from "./FirearmComponent";
+import FirearmClientComponent from "./FirearmClientComponent";
 
 @Component({
 	defaults: {
@@ -14,26 +16,27 @@ import FirearmComponent from "./FirearmComponent";
 		ProjectileLifetime: DEFAULT_PROJECTILE_MODIFIER.lifetime,
 	},
 })
-abstract class ProjectileFirearmComponent<
+abstract class ProjectileFirearmClientComponent<
 	A extends ProjectileFirearmAttributes = ProjectileFirearmAttributes,
-> extends FirearmComponent<A, ProjectileFirearmInstance> {
+> extends FirearmClientComponent<A, ProjectileFirearmInstance> {
 	constructor(
 		cameraController: CameraController,
 		characterController: CharacterController,
+		weaponVFXManager: WeaponVFXManager,
 		private projectileCaster: ProjectileCaster,
 	) {
-		super(cameraController, characterController);
+		super(cameraController, characterController, weaponVFXManager);
 	}
 
 	private projectileImpactEvent = new Instance("BindableEvent");
 
-	override async onStart(): Promise<void> {
+	override async onStart() {
 		await super.onStart();
 
 		this.projectileImpactEvent.Event.Connect((raycastResult) => this.onImpact(raycastResult));
 	}
 
-	override fireBullet(origin: Vector3, direction: Vector3): void {
+	override fireBullet(origin: Vector3, direction: Vector3) {
 		const projectileModifier: ProjectileModifier = {
 			speed: this.attributes.ProjectileSpeed,
 			acceleration: this.attributes.ProjectileAcceleration,
@@ -46,11 +49,15 @@ abstract class ProjectileFirearmComponent<
 		if (prefab && prefab.IsA("PVInstance")) {
 			projectileModifier.pvInstance = prefab.Clone();
 		} else {
-			warn("ProjectilePrefab is not a PVInstance");
+			warn(`ProjectilePrefab is not a PVInstance for firearm ${this.instance.Name}`);
 		}
 
 		this.projectileCaster.castProjectile(origin, direction, this.raycastParams, projectileModifier);
+
+		Events.FireProjectile(origin, direction);
+
+		return undefined;
 	}
 }
 
-export default ProjectileFirearmComponent;
+export default ProjectileFirearmClientComponent;

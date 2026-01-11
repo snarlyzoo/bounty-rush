@@ -14,8 +14,12 @@ class RemoteHandler implements OnStart {
 		Events.UpdateCharacterTilt.connect((player, angle) => this.onUpdateCharacterTilt(player, angle));
 
 		Events.WeaponEquipped.connect((player, slotType) => this.onWeaponEquipped(player, slotType));
+		Events.DropWeapon.connect((player, slotType) => this.onDropWeapon(player, slotType));
 
 		Events.FireHitscan.connect((...args) => this.onFireHitscan(...args));
+		Events.FireHitscanCluster.connect((...args) => this.onFireHitscanCluster(...args));
+
+		Events.FireProjectile.connect((...args) => this.onFireProjectile(...args));
 
 		print("RemoteHandler started");
 	}
@@ -50,7 +54,38 @@ class RemoteHandler implements OnStart {
 		}
 	}
 
-	private onFireHitscan(player: Player, origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void {}
+	private onDropWeapon(player: Player, slotType: SlotType): void {}
+
+	private onFireHitscan(player: Player, origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void {
+		try {
+			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireHitscan(origin, direction, raycastResult));
+		} catch (err) {
+			warn(`Failed to fire hitscan for ${player.Name}: ${err}`);
+		}
+	}
+
+	private onFireHitscanCluster(
+		player: Player,
+		origin: Vector3,
+		directions: Vector3[],
+		raycastResults: (RaycastResult | false)[],
+	): void {
+		try {
+			this.useGamePlayer(player, (gamePlayer) =>
+				gamePlayer.fireHitscanCluster(origin, directions, raycastResults),
+			);
+		} catch (err) {
+			warn(`Failed to fire hitscan cluster for ${player.Name}: ${err}`);
+		}
+	}
+
+	private onFireProjectile(player: Player, origin: Vector3, direction: Vector3): void {
+		try {
+			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireProjectile(origin, direction));
+		} catch (err) {
+			warn(`Failed to fire projectile for ${player.Name}: ${err}`);
+		}
+	}
 }
 
 export default RemoteHandler;

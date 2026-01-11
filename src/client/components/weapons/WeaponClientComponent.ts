@@ -1,6 +1,7 @@
 import { Component } from "@flamework/components";
 import { OnStart } from "@flamework/core";
 import Object from "@rbxts/object-utils";
+import { Players } from "@rbxts/services";
 import { Viewmodel } from "client/classes/weapons";
 import CharacterController from "client/controllers/CharacterController";
 import DisposableComponent from "shared/components/DisposableComponent";
@@ -9,8 +10,11 @@ import WeaponCharacterComponent from "./WeaponCharacterComponent";
 
 type WeaponAnimationTracks = Partial<Record<keyof WeaponAnimations, AnimationTrack>>;
 
-@Component()
-abstract class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I extends WeaponInstance = WeaponInstance>
+@Component({ predicate: (instance) => instance.Parent === Players.LocalPlayer.FindFirstChildOfClass("Backpack") })
+abstract class WeaponClientComponent<
+		A extends WeaponAttributes = WeaponAttributes,
+		I extends WeaponInstance = WeaponInstance,
+	>
 	extends DisposableComponent<A, I>
 	implements OnStart
 {
@@ -90,4 +94,4 @@ abstract class WeaponComponent<A extends WeaponAttributes = WeaponAttributes, I 
 	}
 }
 
-export default WeaponComponent;
+export default WeaponClientComponent;
