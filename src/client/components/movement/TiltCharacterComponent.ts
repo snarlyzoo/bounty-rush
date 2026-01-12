@@ -19,6 +19,8 @@ class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
 	private lastAngle = 0;
 
 	update(angle?: number): void {
+		if (angle !== undefined && angle === this.lastAngle) return;
+
 		if (
 			this.cameraController.camera.CFrame.Position.sub(this.instance.GetPivot().Position).Magnitude >
 			TiltCharacters.MAX_RENDER_DISTANCE
@@ -38,31 +40,31 @@ class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
 			let rightShoulderC0 = TiltCharacters.R15_JOINT_CFRAMES.RightShoulder;
 			let toolJointC0;
 			if (tool !== undefined) {
-				leftShoulderC0 = leftShoulderC0.mul(CFrame.Angles(target, 0, 0));
+				if (tool.GetAttribute("TwoHanded") === true)
+					leftShoulderC0 = leftShoulderC0.mul(CFrame.Angles(target, 0, 0));
 				rightShoulderC0 = rightShoulderC0.mul(CFrame.Angles(target, 0, 0));
 				toolJointC0 = rightShoulderC0.mul(new CFrame(-1, -0.5, 0));
 			}
 
 			/**
-			 * Tweens the shoulder joints only if the new C0 differs from the current C0.
+			 * Tween the shoulder joints only if the new C0 differs from the current C0.
 			 * This ensures the shoulders return to their original position when the tool is unequipped,
 			 * while avoiding redundant tweening afterward.
 			 */
-			if (this.instance.RightUpperArm.RightShoulder.C0 !== rightShoulderC0) {
-				if (tool === undefined || tool.GetAttribute("TwoHanded") === true) {
-					TweenService.Create(this.instance.LeftUpperArm.LeftShoulder, this.tweenInfo, {
-						C0: leftShoulderC0,
-					}).Play();
-				}
+			if (this.instance.LeftUpperArm.LeftShoulder.C0 !== leftShoulderC0)
+				TweenService.Create(this.instance.LeftUpperArm.LeftShoulder, this.tweenInfo, {
+					C0: leftShoulderC0,
+				}).Play();
+			if (this.instance.RightUpperArm.RightShoulder.C0 !== rightShoulderC0)
 				TweenService.Create(this.instance.RightUpperArm.RightShoulder, this.tweenInfo, {
 					C0: rightShoulderC0,
 				}).Play();
-			}
 
-			if (toolJointC0) {
+			if (toolJointC0)
 				TweenService.Create(this.instance.UpperTorso.ToolJoint, this.tweenInfo, { C0: toolJointC0 }).Play();
-			}
 		}
+
+		this.lastAngle = target;
 	}
 }
 

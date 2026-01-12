@@ -70,5 +70,5 @@ export const TiltCharacters = {
 		RightShoulder: new CFrame(1, 0.5, 0),
 	} as const,
 	UPDATE_SEND_RATE: 0.1,
-	MAX_RENDER_DISTANCE: 100,
+	MAX_RENDER_DISTANCE: 500,
 } as const;
