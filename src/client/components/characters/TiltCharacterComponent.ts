@@ -1,8 +1,9 @@
 import { BaseComponent, Component } from "@flamework/components";
 import { TweenService } from "@rbxts/services";
 import CameraController from "client/controllers/CameraController";
-import { TiltCharacters } from "shared/constants/movement";
-import { TiltCharacterInstance } from "shared/types/movement";
+import { TiltCharacters } from "shared/constants/characters";
+import { CHARACTER_TILT_SEND_RATE } from "shared/network";
+import { TiltCharacterInstance } from "shared/types/characters";
 
 @Component()
 class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
@@ -10,11 +11,7 @@ class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
 		super();
 	}
 
-	private tweenInfo = new TweenInfo(
-		TiltCharacters.UPDATE_SEND_RATE + 0.01,
-		Enum.EasingStyle.Quad,
-		Enum.EasingDirection.Out,
-	);
+	private tweenInfo = new TweenInfo(CHARACTER_TILT_SEND_RATE + 0.01, Enum.EasingStyle.Quad, Enum.EasingDirection.Out);
 
 	private lastAngle = 0;
 

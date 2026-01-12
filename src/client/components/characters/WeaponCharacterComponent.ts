@@ -2,12 +2,13 @@ import { Component, Components } from "@flamework/components";
 import { OnRender, OnStart } from "@flamework/core";
 import Object from "@rbxts/object-utils";
 import { Players, RunService } from "@rbxts/services";
-import { Viewmodel } from "client/classes/weapons";
+import Viewmodel from "client/classes/Viewmodel";
+import { WeaponClientComponent } from "client/components/weapons";
 import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";
-import { SlotType, WeaponCharacterInstance } from "shared/types/weapons";
-import WeaponClientComponent from "./WeaponClientComponent";
+import { WeaponCharacterInstance } from "shared/types/characters";
+import { SlotType } from "shared/types/weapons";
 import { getSingleComponent } from "shared/utils/components";
 
 @Component()

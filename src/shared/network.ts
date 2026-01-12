@@ -2,6 +2,8 @@ import { Networking } from "@flamework/networking";
 import { ProjectileRecord } from "shared/types/projectiles";
 import { HitscanFirearmInstance, ProjectileFirearmInstance, SlotType } from "shared/types/weapons";
 
+export const CHARACTER_TILT_SEND_RATE = 1 / 10;
+
 interface ClientToServerEvents {
 	ResetCharacter(): void;
 
@@ -13,7 +15,8 @@ interface ClientToServerEvents {
 	FireHitscan(origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void;
 	FireHitscanCluster(origin: Vector3, directions: Vector3[], raycastResults: (RaycastResult | false)[]): void;
 
-	FireProjectile(origin: Vector3, direction: Vector3): void;
+	FireProjectile(origin: Vector3, direction: Vector3, timestamp: number): void;
+	RegisterProjectileHit(hitPart: BasePart, hitTimestamp: number, firedTimestamp: number): void;
 }
 
 interface ServerToClientEvents {

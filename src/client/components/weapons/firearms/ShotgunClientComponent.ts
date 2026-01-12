@@ -21,9 +21,11 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 			const spreadDirection = CFrame.lookAt(Vector3.zero, direction).mul(
 				CFrame.Angles(randomY, randomX, 0),
 			).LookVector;
-
 			directions.push(spreadDirection);
-			raycastResults.push(this.fireBullet(origin, spreadDirection, false) ?? false);
+
+			const raycastResult = this.fireBullet(origin, spreadDirection, false);
+			if (raycastResult) this.onImpact(raycastResult);
+			raycastResults.push(raycastResult ?? false);
 		}
 
 		this.weaponVFXManager.renderFireEffects(this);

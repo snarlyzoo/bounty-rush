@@ -1,9 +1,11 @@
 import { Networking } from "@flamework/networking";
-import { Players } from "@rbxts/services";
-import { TiltCharacters } from "shared/constants/movement";
-import { GlobalEvents, GlobalFunctions } from "shared/network";
+import { Players, Workspace } from "@rbxts/services";
+import { GlobalEvents, GlobalFunctions, CHARACTER_TILT_SEND_RATE } from "shared/network";
 
-const RATE_LIMIT_TOLERANCE = 0.02;
+export const RATE_LIMIT_TOLERANCE = 0.02;
+export const PING_ERROR_TOLERANCE = 0.05;
+
+export const ORIGIN_ERROR_TOLERANCE = 4;
 
 function limitEventRate<I extends Array<unknown>>(maxRate: number): Networking.EventMiddleware<I> {
 	const playerTimestampsMap: Map<number, Map<string, number>> = new Map();
@@ -30,9 +32,32 @@ function limitEventRate<I extends Array<unknown>>(maxRate: number): Networking.E
 	};
 }
 
+function validateEventTimestamp<I extends Array<unknown>>(argIndex: number): Networking.EventMiddleware<I> {
+	return (processNext, event) => {
+		return (player, ...args) => {
+			if (!player) return;
+
+			const timestamp = args[argIndex] as number;
+			const serverTimestamp = Workspace.GetServerTimeNow();
+			if (
+				timestamp > serverTimestamp ||
+				serverTimestamp - timestamp > player.GetNetworkPing() + PING_ERROR_TOLERANCE
+			) {
+				warn(`${player.Name} sent an invalid timestamp for ${event.name} event`);
+				return;
+			}
+
+			processNext(player, ...args);
+		};
+	};
+}
+
 export const Events = GlobalEvents.createServer({
 	middleware: {
-		UpdateCharacterTilt: [limitEventRate(TiltCharacters.UPDATE_SEND_RATE)],
+		UpdateCharacterTilt: [limitEventRate(CHARACTER_TILT_SEND_RATE)],
+
+		FireProjectile: [validateEventTimestamp(2)],
+		RegisterProjectileHit: [validateEventTimestamp(1)],
 	},
 });
 export const Functions = GlobalFunctions.createServer({});

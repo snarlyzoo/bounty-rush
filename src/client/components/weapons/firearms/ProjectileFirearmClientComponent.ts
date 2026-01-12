@@ -1,4 +1,5 @@
 import { Component } from "@flamework/components";
+import { Workspace } from "@rbxts/services";
 import CameraController from "client/controllers/CameraController";
 import CharacterController from "client/controllers/CharacterController";
 import ProjectileCaster from "client/controllers/ProjectileCaster";
@@ -33,16 +34,20 @@ abstract class ProjectileFirearmClientComponent<
 	override async onStart() {
 		await super.onStart();
 
-		this.projectileImpactEvent.Event.Connect((raycastResult) => this.onImpact(raycastResult));
+		this.projectileImpactEvent.Event.Connect((raycastResult, firedTimestamp) =>
+			this.onProjectileImpact(raycastResult, firedTimestamp),
+		);
 	}
 
 	override fireBullet(origin: Vector3, direction: Vector3) {
+		const timestamp = Workspace.GetServerTimeNow();
 		const projectileModifier: ProjectileModifier = {
 			speed: this.attributes.ProjectileSpeed,
 			acceleration: this.attributes.ProjectileAcceleration,
 			lifetime: this.attributes.ProjectileLifetime,
 			barrelOrigin: this.instance.Handle.Barrel.WorldPosition,
 			onImpact: this.projectileImpactEvent,
+			onImpactArgs: [timestamp],
 		};
 
 		const prefab = this.instance.ProjectilePrefab.Value;
@@ -54,9 +59,17 @@ abstract class ProjectileFirearmClientComponent<
 
 		this.projectileCaster.castProjectile(origin, direction, this.raycastParams, projectileModifier);
 
-		Events.FireProjectile(origin, direction);
+		Events.FireProjectile(origin, direction, timestamp);
 
 		return undefined;
+	}
+
+	private onProjectileImpact(raycastResult: RaycastResult, firedTimestamp: number): void {
+		const humanoid = raycastResult.Instance.Parent?.FindFirstChildOfClass("Humanoid");
+		if (humanoid)
+			Events.RegisterProjectileHit(raycastResult.Instance, Workspace.GetServerTimeNow(), firedTimestamp);
+
+		this.onImpact(raycastResult);
 	}
 }
 

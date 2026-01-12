@@ -6,17 +6,10 @@ import { MovementStateMachine } from "client/classes/movement";
 import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";
-import {
-	AirControl,
-	Crouching,
-	Detection,
-	Jumping,
-	Sliding,
-	Speeds,
-	TiltCharacters,
-	WallRunning,
-} from "shared/constants/movement";
-import { MovementStateType, WallDirection, MovementCharacterInstance } from "shared/types/movement";
+import { AirControl, Crouching, Detection, Jumping, Sliding, Speeds, WallRunning } from "shared/constants/movement";
+import { CHARACTER_TILT_SEND_RATE } from "shared/network";
+import { MovementCharacterInstance } from "shared/types/characters";
+import { MovementStateType, WallDirection } from "shared/types/movement";
 
 @Component()
 class MovementCharacterComponent
@@ -117,9 +110,9 @@ class MovementCharacterComponent
 	}
 
 	onTick(dt: number): void {
-		while (this.tiltAccumulator >= TiltCharacters.UPDATE_SEND_RATE) {
+		while (this.tiltAccumulator >= CHARACTER_TILT_SEND_RATE) {
 			this.updateTilt();
-			this.tiltAccumulator -= TiltCharacters.UPDATE_SEND_RATE;
+			this.tiltAccumulator -= CHARACTER_TILT_SEND_RATE;
 		}
 		this.tiltAccumulator += dt;
 	}

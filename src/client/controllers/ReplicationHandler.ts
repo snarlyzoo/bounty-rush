@@ -1,14 +1,14 @@
 import { Components } from "@flamework/components";
 import { Controller, OnStart } from "@flamework/core";
 import { Workspace } from "@rbxts/services";
-import { TiltCharacterComponent } from "client/components/movement";
+import { TiltCharacterComponent } from "client/components/characters";
 import { Events } from "client/network";
 import { HitscanFirearmComponent, ProjectileFirearmComponent } from "shared/components/weapons/firearms";
 import { ProjectileModifier, ProjectileRecord } from "shared/types/projectiles";
 import { HitscanFirearmInstance, ProjectileFirearmInstance } from "shared/types/weapons";
+import { getSingleComponent } from "shared/utils/components";
 import ProjectileCaster from "./ProjectileCaster";
 import WeaponVFXManager from "./WeaponVFXManager";
-import { getSingleComponent } from "shared/utils/components";
 
 @Controller()
 class ReplicationHandler implements OnStart {

@@ -79,9 +79,9 @@ class RemoteHandler implements OnStart {
 		}
 	}
 
-	private onFireProjectile(player: Player, origin: Vector3, direction: Vector3): void {
+	private onFireProjectile(player: Player, origin: Vector3, direction: Vector3, timestamp: number): void {
 		try {
-			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireProjectile(origin, direction));
+			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireProjectile(origin, direction, timestamp));
 		} catch (err) {
 			warn(`Failed to fire projectile for ${player.Name}: ${err}`);
 		}

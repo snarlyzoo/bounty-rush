@@ -62,13 +62,3 @@ export const WallRunning = {
 	DEACCELERATION: 50,
 	CAMERA_TILT_ANGLE: 15,
 } as const;
-
-export const TiltCharacters = {
-	R15_JOINT_CFRAMES: {
-		Neck: new CFrame(0, 1, 0),
-		LeftShoulder: new CFrame(-1, 0.5, 0),
-		RightShoulder: new CFrame(1, 0.5, 0),
-	} as const,
-	UPDATE_SEND_RATE: 0.1,
-	MAX_RENDER_DISTANCE: 500,
-} as const;

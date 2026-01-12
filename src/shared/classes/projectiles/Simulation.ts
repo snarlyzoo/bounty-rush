@@ -30,8 +30,13 @@ class Simulation {
 		destroyed: Set<Projectile>,
 	): void {
 		const tick = os.clock();
-		const dt = tick - projectile.lastTick;
-		const nextPosition = calculatePosition(projectile.position, projectile.velocity, projectile.acceleration, dt);
+		const deltaTime = tick - projectile.lastTick;
+		const nextPosition = calculatePosition(
+			projectile.position,
+			projectile.velocity,
+			projectile.acceleration,
+			deltaTime,
+		);
 
 		const raycastResult = Workspace.Raycast(
 			projectile.position,
@@ -50,7 +55,7 @@ class Simulation {
 		}
 
 		projectile.position = nextPosition;
-		projectile.velocity = calculateVelocity(projectile.velocity, projectile.acceleration, dt);
+		projectile.velocity = calculateVelocity(projectile.velocity, projectile.acceleration, deltaTime);
 		projectile.lastTick = tick;
 
 		this.queue.enqueue(projectile);
@@ -70,7 +75,7 @@ class Simulation {
 
 	private handleImpactedProjectiles(impacted: Map<Projectile, RaycastResult>): void {
 		impacted.forEach((raycastResult, projectile) => {
-			if (projectile.onImpact) projectile.onImpact.Fire(raycastResult);
+			if (projectile.onImpact) projectile.onImpact.Fire(raycastResult, ...(projectile.onImpactArgs ?? []));
 		});
 	}
 
@@ -113,6 +118,7 @@ class Simulation {
 			projectile.converged = false;
 		}
 		if (projectileModifier?.onImpact) projectile.onImpact = projectileModifier.onImpact;
+		if (projectileModifier?.onImpactArgs) projectile.onImpactArgs = projectileModifier.onImpactArgs;
 
 		this.queue.enqueue(projectile);
 		this.incrementTasks(1);

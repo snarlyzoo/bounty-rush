@@ -1,7 +1,7 @@
 import { config, createSpring, Spring } from "@rbxts/ripple";
 import { Players, RunService, StarterPlayer } from "@rbxts/services";
-import { ViewmodelConfig, ViewmodelSprings } from "shared/constants/weapons";
-import { ViewmodelInstance } from "shared/types/weapons";
+import { ViewmodelConfig, ViewmodelSprings } from "shared/constants/characters";
+import { ViewmodelInstance } from "shared/types/characters";
 
 class Viewmodel {
 	static create(rootPart: BasePart, humanoid: Humanoid): Viewmodel {
@@ -58,15 +58,15 @@ class Viewmodel {
 		return viewmodel as ViewmodelInstance;
 	}
 
+	constructor(readonly instance: ViewmodelInstance, private readonly rootPart: BasePart, humanoid: Humanoid) {
+		humanoid.StateChanged.Connect((_, newState) => this.onHumanoidStateChanged(newState));
+	}
+
 	private prevCameraCFrame = new CFrame();
 
 	private jumpSpring: Spring<CFrame> = createSpring(new CFrame(), { start: true });
 	private moveSpring: Spring<CFrame> = createSpring(new CFrame(), { start: true });
 	private swaySpring: Spring<CFrame> = createSpring(new CFrame(), { ...config.gentle, start: true });
-
-	constructor(readonly instance: ViewmodelInstance, private readonly rootPart: BasePart, humanoid: Humanoid) {
-		humanoid.StateChanged.Connect((_, newState) => this.onHumanoidStateChanged(newState));
-	}
 
 	update(cameraCFrame: CFrame): void {
 		this.updateMoveMotion();

@@ -3,26 +3,10 @@ export enum SlotType {
 	Secondary = "Secondary",
 }
 
-export interface WeaponCharacterAttributes {
-	Weapons: Partial<Record<SlotType, WeaponInstance>>;
-	CurrentWeapon: WeaponInstance | undefined;
-}
-
-export interface WeaponCharacterInstance extends Model {
-	HumanoidRootPart: BasePart;
-	Humanoid: Humanoid & {
-		Animator: Animator;
-	};
-	UpperTorso: BasePart & {
-		ToolJoint: Motor6D;
-	};
-}
-
-export interface ViewmodelInstance extends Model {
-	Humanoid: Humanoid & {
-		Animator: Animator;
-	};
-	Torso: BasePart;
+export enum FireMode {
+	Single = "Single",
+	Burst = "Burst",
+	Automatic = "Automatic",
 }
 
 export interface WeaponAttributes {
@@ -45,15 +29,10 @@ export interface WeaponAnimations {
 	Fire?: Animation;
 }
 
-export enum FireMode {
-	Single = "Single",
-	Burst = "Burst",
-	Automatic = "Automatic",
-}
-
 export interface FirearmAttributes extends WeaponAttributes {
 	FireMode: FireMode;
 	RPM: number;
+	Damage: number;
 }
 
 export interface FirearmInstance extends WeaponInstance {

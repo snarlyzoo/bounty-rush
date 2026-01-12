@@ -2,11 +2,11 @@ import { Component } from "@flamework/components";
 import { OnStart } from "@flamework/core";
 import Object from "@rbxts/object-utils";
 import { Players } from "@rbxts/services";
-import { Viewmodel } from "client/classes/weapons";
+import Viewmodel from "client/classes/Viewmodel";
+import { WeaponCharacterComponent } from "client/components/characters";
 import CharacterController from "client/controllers/CharacterController";
 import DisposableComponent from "shared/components/DisposableComponent";
 import { WeaponAnimations, WeaponAttributes, WeaponInstance } from "shared/types/weapons";
-import WeaponCharacterComponent from "./WeaponCharacterComponent";
 
 type WeaponAnimationTracks = Partial<Record<keyof WeaponAnimations, AnimationTrack>>;
 

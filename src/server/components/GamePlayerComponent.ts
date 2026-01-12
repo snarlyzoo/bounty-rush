@@ -1,12 +1,14 @@
 import { BaseComponent, Component, Components } from "@flamework/components";
 import { OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
-import { Events } from "server/network";
+import { Events, ORIGIN_ERROR_TOLERANCE, PING_ERROR_TOLERANCE } from "server/network";
 import { WeaponComponent } from "shared/components/weapons";
 import { HitscanFirearmComponent, ProjectileFirearmComponent } from "shared/components/weapons/firearms";
+import { ViewmodelConfig } from "shared/constants/characters";
 import { ProjectileRecord } from "shared/types/projectiles";
 import { SlotType } from "shared/types/weapons";
 import { getSingleComponent } from "shared/utils/components";
+import { calculateDistanceToSegment, calculatePosition } from "shared/utils/physics";
 
 type WeaponsMap = Partial<Record<SlotType, WeaponComponent>>;
 
@@ -26,6 +28,10 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 
 	private weapons: WeaponsMap = {};
 	private currentWeapon: WeaponComponent | undefined;
+
+	private lastFirearmFireTick = os.clock();
+
+	private projectileRecords = new Map<number, ProjectileRecord>();
 
 	onStart(): void {
 		this.instance.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
@@ -64,13 +70,35 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 
 		if (!this.currentWeapon || !(this.currentWeapon instanceof HitscanFirearmComponent))
 			throw "HitscanFirearmComponent not found";
-
 		const firearm = this.currentWeapon as HitscanFirearmComponent;
-		Events.HitscanFired.except(
-			this.instance,
-			firearm.instance,
-			raycastResult ? raycastResult.Position : origin.add(direction.Unit.mul(firearm.attributes.HitscanRange)),
-		);
+
+		const serverOrigin = this.character.GetPivot().Position.sub(new Vector3(0, ViewmodelConfig.CAMERA_OFFSET_Y, 0));
+		if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
+
+		if (direction === Vector3.zero) throw "Invalid direction vector";
+		direction = direction.Unit;
+
+		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM) throw "Firing too quickly";
+		this.lastFirearmFireTick = os.clock();
+
+		let endPosition = origin.add(direction.Unit.mul(firearm.attributes.HitscanRange));
+		if (raycastResult) {
+			const humanoid = raycastResult.Instance.Parent?.FindFirstChildOfClass("Humanoid");
+			if (humanoid) {
+				if (calculateDistanceToSegment(raycastResult.Position, origin, endPosition) > ORIGIN_ERROR_TOLERANCE)
+					throw "Invalid hit position";
+
+				humanoid.TakeDamage(firearm.attributes.Damage);
+
+				print(
+					`${this.instance.Name} hit ${humanoid.Parent?.Name} with ${firearm.instance.Name} for ${firearm.attributes.Damage} damage`,
+				);
+			}
+
+			endPosition = raycastResult.Position;
+		}
+
+		Events.HitscanFired.except(this.instance, firearm.instance, endPosition);
 	}
 
 	fireHitscanCluster(origin: Vector3, directions: Vector3[], raycastResults: (RaycastResult | false)[]): void {
@@ -79,31 +107,104 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 
 		if (!this.currentWeapon || !(this.currentWeapon instanceof HitscanFirearmComponent))
 			throw "HitscanFirearmComponent not found";
-
 		const firearm = this.currentWeapon as HitscanFirearmComponent;
-		const endPositions: Vector3[] = raycastResults.map((raycastResult, index) =>
-			raycastResult
-				? raycastResult.Position
-				: origin.add(directions[index].Unit.mul(firearm.attributes.HitscanRange)),
-		);
+
+		const serverOrigin = this.character.GetPivot().Position.sub(new Vector3(0, ViewmodelConfig.CAMERA_OFFSET_Y, 0));
+		if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
+
+		directions.forEach((direction, index) => {
+			if (direction === Vector3.zero) throw `Invalid direction vector at index ${index}`;
+			directions[index] = direction.Unit;
+		});
+
+		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM) throw "Firing too quickly";
+		this.lastFirearmFireTick = os.clock();
+
+		const endPositions: Vector3[] = [];
+		raycastResults.forEach((raycastResult, index) => {
+			let endPosition = origin.add(directions[index].mul(firearm.attributes.HitscanRange));
+			if (raycastResult) {
+				const humanoid = raycastResult.Instance.Parent?.FindFirstChildOfClass("Humanoid");
+				if (humanoid) {
+					if (
+						calculateDistanceToSegment(raycastResult.Position, origin, endPosition) > ORIGIN_ERROR_TOLERANCE
+					)
+						throw `Invalid hit position at index ${index}`;
+
+					humanoid.TakeDamage(firearm.attributes.Damage);
+
+					print(
+						`${this.instance.Name} hit ${humanoid.Parent?.Name} with ${firearm.instance.Name} for ${firearm.attributes.Damage} damage`,
+					);
+				}
+
+				endPosition = raycastResult.Position;
+			}
+			endPositions.push(endPosition);
+		});
+
 		Events.HitscanClusterFired.except(this.instance, firearm.instance, endPositions);
 	}
 
-	fireProjectile(origin: Vector3, direction: Vector3): void {
+	fireProjectile(origin: Vector3, direction: Vector3, timestamp: number): void {
 		if (!this.character) throw "Character not found";
 		if (!this.isAlive) throw "Character is not alive";
 
 		if (!this.currentWeapon || !(this.currentWeapon instanceof ProjectileFirearmComponent))
 			throw "ProjectileFirearmComponent not found";
-
 		const firearm = this.currentWeapon as ProjectileFirearmComponent;
+
+		const serverOrigin = this.character.GetPivot().Position.sub(new Vector3(0, ViewmodelConfig.CAMERA_OFFSET_Y, 0));
+		if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
+
+		if (direction === Vector3.zero) throw "Invalid direction vector";
+		direction = direction.Unit;
+
+		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM) throw "Firing too quickly";
+		this.lastFirearmFireTick = os.clock();
+
 		const projectileRecord: ProjectileRecord = {
 			origin,
 			velocity: direction.mul(firearm.attributes.ProjectileSpeed),
 			acceleration: firearm.attributes.ProjectileAcceleration,
 			lifetime: firearm.attributes.ProjectileLifetime,
+			damage: firearm.attributes.Damage,
 		};
+		this.projectileRecords.set(timestamp, projectileRecord);
+		task.delay(projectileRecord.lifetime + PING_ERROR_TOLERANCE, () => {
+			this.projectileRecords.delete(timestamp);
+		});
+
 		Events.ProjectileFired.except(this.instance, firearm.instance, projectileRecord);
+	}
+
+	registerProjectileHit(hitPart: BasePart, hitTimestamp: number, firedTimestamp: number): void {
+		const projectileRecord = this.projectileRecords.get(firedTimestamp);
+		if (!projectileRecord) throw "ProjectileRecord not found";
+
+		const deltaTime = hitTimestamp - firedTimestamp;
+		if (deltaTime < 0 || deltaTime > projectileRecord.lifetime + PING_ERROR_TOLERANCE)
+			throw "Invalid hit timestamp";
+
+		const serverPosition = calculatePosition(
+			projectileRecord.origin,
+			projectileRecord.velocity,
+			projectileRecord.acceleration,
+			deltaTime,
+		);
+		const maxPositionError = math.max(hitPart.Size.X, hitPart.Size.Y, hitPart.Size.Z) / 2 + ORIGIN_ERROR_TOLERANCE;
+		if (hitPart.Position.sub(serverPosition).Magnitude > maxPositionError) throw "Invalid hit position";
+
+		const humanoid = hitPart.Parent?.FindFirstChildOfClass("Humanoid");
+		if (!humanoid) throw "Humanoid not found";
+
+		humanoid.TakeDamage(projectileRecord.damage);
+
+		print(
+			`${this.instance.Name} hit ${humanoid.Parent?.Name} with a projectile for ${projectileRecord.damage} damage`,
+		);
+
+		this.projectileRecords.delete(firedTimestamp);
 	}
 
 	updateTilt(angle?: number): void {

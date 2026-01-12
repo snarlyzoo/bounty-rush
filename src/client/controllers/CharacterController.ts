@@ -2,8 +2,7 @@ import { Components } from "@flamework/components";
 import { Controller, OnStart } from "@flamework/core";
 import { ContextActionService, Players, StarterGui, UserInputService } from "@rbxts/services";
 import Signal from "@rbxts/signal";
-import { MovementCharacterComponent } from "client/components/movement";
-import { WeaponCharacterComponent } from "client/components/weapons";
+import { MovementCharacterComponent, WeaponCharacterComponent } from "client/components/characters";
 import { Events } from "client/network";
 import { SlotType } from "shared/types/weapons";
 
