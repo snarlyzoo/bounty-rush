@@ -134,7 +134,8 @@ class MovementCharacterComponent
 
 	handleCrouchAction(toCrouch: boolean) {
 		this.toCrouch = toCrouch;
-		if (toCrouch) this.stateMachine?.changeState(MovementStateType.Crouched);
+		if (toCrouch && this.getMovementStateType() !== MovementStateType.Sliding)
+			this.stateMachine?.changeState(MovementStateType.Crouched);
 	}
 
 	isOnSteepSlope(): boolean {
