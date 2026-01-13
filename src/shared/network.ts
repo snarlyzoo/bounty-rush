@@ -12,8 +12,8 @@ interface ClientToServerEvents {
 	WeaponEquipped(slotType: SlotType): void;
 	DropWeapon(slotType: SlotType): void;
 
-	FireHitscan(origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void;
-	FireHitscanCluster(origin: Vector3, directions: Vector3[], raycastResults: (RaycastResult | false)[]): void;
+	FireHitscan(origin: Vector3, direction: Vector3, hitPart?: BasePart, hitPosition?: Vector3): void;
+	FireHitscanCluster(origin: Vector3, pelletData: [Vector3, BasePart | undefined, Vector3 | undefined][]): void;
 
 	FireProjectile(origin: Vector3, direction: Vector3, timestamp: number): void;
 	RegisterProjectileHit(hitPart: BasePart, hitTimestamp: number, firedTimestamp: number): void;

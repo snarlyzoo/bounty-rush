@@ -8,10 +8,10 @@ import FirearmClientComponent from "./FirearmClientComponent";
 abstract class HitscanFirearmClientComponent<
 	A extends HitscanFirearmAttributes = HitscanFirearmAttributes,
 > extends FirearmClientComponent<A, HitscanFirearmInstance> {
-	override fireBullet(origin: Vector3, direction: Vector3, network = true): RaycastResult | undefined {
+	override fireBullet(origin: Vector3, direction: Vector3, cluster = false): RaycastResult | undefined {
 		const velocity = direction.Unit.mul(this.attributes.HitscanRange);
 		const raycastResult = Workspace.Raycast(origin, velocity, this.raycastParams);
-		if (raycastResult) this.onImpact(raycastResult);
+		if (!cluster && raycastResult !== undefined) this.onImpact(raycastResult);
 
 		const prefab = this.instance.BeamPrefab.Value;
 		if (prefab && prefab.IsA("Beam")) {
@@ -24,7 +24,7 @@ abstract class HitscanFirearmClientComponent<
 			warn(`BeamPrefab is not a Beam for firearm ${this.instance.Name}`);
 		}
 
-		if (network) Events.FireHitscan(origin, direction, raycastResult);
+		if (!cluster) Events.FireHitscan(origin, direction, raycastResult?.Instance, raycastResult?.Position);
 
 		return raycastResult;
 	}

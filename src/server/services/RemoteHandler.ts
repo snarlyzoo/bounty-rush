@@ -20,6 +20,7 @@ class RemoteHandler implements OnStart {
 		Events.FireHitscanCluster.connect((...args) => this.onFireHitscanCluster(...args));
 
 		Events.FireProjectile.connect((...args) => this.onFireProjectile(...args));
+		Events.RegisterProjectileHit.connect((...args) => this.onRegisterProjectileHit(...args));
 
 		print("RemoteHandler started");
 	}
@@ -56,9 +57,15 @@ class RemoteHandler implements OnStart {
 
 	private onDropWeapon(player: Player, slotType: SlotType): void {}
 
-	private onFireHitscan(player: Player, origin: Vector3, direction: Vector3, raycastResult?: RaycastResult): void {
+	private onFireHitscan(
+		player: Player,
+		origin: Vector3,
+		direction: Vector3,
+		hitPart?: BasePart,
+		hitPosition?: Vector3,
+	): void {
 		try {
-			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireHitscan(origin, direction, raycastResult));
+			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireHitscan(origin, direction, hitPart, hitPosition));
 		} catch (err) {
 			warn(`Failed to fire hitscan for ${player.Name}: ${err}`);
 		}
@@ -67,13 +74,10 @@ class RemoteHandler implements OnStart {
 	private onFireHitscanCluster(
 		player: Player,
 		origin: Vector3,
-		directions: Vector3[],
-		raycastResults: (RaycastResult | false)[],
+		pelletData: [Vector3, BasePart | undefined, Vector3 | undefined][],
 	): void {
 		try {
-			this.useGamePlayer(player, (gamePlayer) =>
-				gamePlayer.fireHitscanCluster(origin, directions, raycastResults),
-			);
+			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireHitscanCluster(origin, pelletData));
 		} catch (err) {
 			warn(`Failed to fire hitscan cluster for ${player.Name}: ${err}`);
 		}
@@ -84,6 +88,21 @@ class RemoteHandler implements OnStart {
 			this.useGamePlayer(player, (gamePlayer) => gamePlayer.fireProjectile(origin, direction, timestamp));
 		} catch (err) {
 			warn(`Failed to fire projectile for ${player.Name}: ${err}`);
+		}
+	}
+
+	private onRegisterProjectileHit(
+		player: Player,
+		hitPart: BasePart,
+		hitTimestamp: number,
+		firedTimestamp: number,
+	): void {
+		try {
+			this.useGamePlayer(player, (gamePlayer) =>
+				gamePlayer.registerProjectileHit(hitPart, hitTimestamp, firedTimestamp),
+			);
+		} catch (err) {
+			warn(`Failed to register projectile hit for ${player.Name}: ${err}`);
 		}
 	}
 }

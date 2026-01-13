@@ -11,8 +11,7 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 		const origin = cameraCFrame.Position;
 		const direction = cameraCFrame.LookVector;
 
-		const directions: Vector3[] = [];
-		const raycastResults: (RaycastResult | false)[] = [];
+		const pelletData: [Vector3, BasePart | undefined, Vector3 | undefined][] = [];
 		for (let i = 0; i < this.attributes.PelletCount; i++) {
 			const angle = math.rad(this.attributes.SpreadAngle);
 			const randomX = (math.random() - 0.5) * angle;
@@ -21,11 +20,9 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 			const spreadDirection = CFrame.lookAt(Vector3.zero, direction).mul(
 				CFrame.Angles(randomY, randomX, 0),
 			).LookVector;
-			directions.push(spreadDirection);
 
-			const raycastResult = this.fireBullet(origin, spreadDirection, false);
-			if (raycastResult) this.onImpact(raycastResult);
-			raycastResults.push(raycastResult ?? false);
+			const raycastResult = this.fireBullet(origin, spreadDirection, true);
+			pelletData.push([spreadDirection, raycastResult?.Instance, raycastResult?.Position]);
 		}
 
 		this.weaponVFXManager.renderFireEffects(this);
@@ -35,7 +32,7 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 
 		this.weaponCharacter?.instance.HumanoidRootPart.ApplyImpulse(direction.Unit.mul(-this.attributes.RecoilForce));
 
-		Events.FireHitscanCluster(origin, directions, raycastResults);
+		Events.FireHitscanCluster.fire(origin, pelletData);
 	}
 }
 

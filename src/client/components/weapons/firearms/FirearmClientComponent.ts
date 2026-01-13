@@ -92,7 +92,9 @@ abstract class FirearmClientComponent<
 	protected abstract fireBullet(origin: Vector3, direction: Vector3): RaycastResult | undefined;
 
 	protected onImpact(raycastResult: RaycastResult): void {
-		print(raycastResult.Instance);
+		const humanoid = raycastResult.Instance.Parent?.FindFirstChildOfClass("Humanoid");
+		if (humanoid)
+			print(`Hit ${humanoid.Parent?.Name} with ${this.instance.Name} for ${this.attributes.Damage} damage`);
 	}
 }
 
