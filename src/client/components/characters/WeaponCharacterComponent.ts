@@ -123,7 +123,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 			this.viewmodel = Viewmodel.create(this.instance.HumanoidRootPart, this.instance.Humanoid);
 			this.viewmodel.instance.Parent = this.cameraController.camera;
 
-			this.toolJoint = this.instance.UpperTorso.ToolJoint;
+			this.toolJoint = this.instance.Torso.ToolJoint;
 			this.toolJoint.Part0 = this.viewmodel.instance.Torso;
 			this.toolJoint.Parent = this.viewmodel.instance.Torso;
 

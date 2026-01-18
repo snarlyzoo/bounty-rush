@@ -9,8 +9,8 @@ class LandedState extends MovementState {
 
 	enter(prevStateType: MovementStateType) {
 		if (this.context.groundSensor.SensedPart?.HasTag("Trampoline")) {
-			const velocity = this.context.rootPart.AssemblyLinearVelocity;
-			this.context.rootPart.AssemblyLinearVelocity = new Vector3(velocity.X, -velocity.Y, velocity.Z);
+			const velocity = this.context.getLastLandingVelocity();
+			this.context.rootPart.AssemblyLinearVelocity = new Vector3(velocity.X, math.abs(velocity.Y), velocity.Z);
 			return MovementStateType.Freefall;
 		}
 
@@ -25,6 +25,8 @@ class LandedState extends MovementState {
 	}
 
 	update() {
+		this.context.controllerManager.MovingDirection = this.context.humanoid.MoveDirection;
+
 		if (this.context.performGroundCheck()) {
 			if (this.prevStateType === MovementStateType.CrouchFall) return MovementStateType.Crouched;
 			return MovementStateType.Walking;

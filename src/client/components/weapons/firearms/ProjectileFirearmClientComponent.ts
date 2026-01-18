@@ -1,4 +1,5 @@
 import { Component } from "@flamework/components";
+//import Gizmo from "@rbxts/gizmo";
 import { Workspace } from "@rbxts/services";
 import CameraController from "client/controllers/CameraController";
 import CharacterController from "client/controllers/CharacterController";
@@ -66,8 +67,26 @@ abstract class ProjectileFirearmClientComponent<
 
 	private onProjectileImpact(raycastResult: RaycastResult, firedTimestamp: number): void {
 		const humanoid = raycastResult.Instance.Parent?.FindFirstChildOfClass("Humanoid");
-		if (humanoid)
+		if (humanoid) {
+			/**
+			Gizmo.box
+				.createWithStyle(
+					{ alwaysOnTop: false, color: new Color3(0, 1, 1), transparency: 0.5 },
+					raycastResult.Instance.GetPivot(),
+					raycastResult.Instance.Size,
+				)
+				.enable();
+			Gizmo.arrow
+				.createWithStyle(
+					{ color: new Color3(0, 1, 1), scale: 0.05 },
+					raycastResult.Position,
+					raycastResult.Position.add(raycastResult.Normal),
+				)
+				.enable();
+			*/
+
 			Events.RegisterProjectileHit(raycastResult.Instance, Workspace.GetServerTimeNow(), firedTimestamp);
+		}
 
 		this.onImpact(raycastResult);
 	}

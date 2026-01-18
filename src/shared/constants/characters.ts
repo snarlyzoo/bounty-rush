@@ -1,8 +1,8 @@
 export const TiltCharacters = {
-	R15_JOINT_CFRAMES: {
+	R6_JOINT_CFRAMES: {
 		Neck: new CFrame(0, 1, 0),
-		LeftShoulder: new CFrame(-1, 0.5, 0),
-		RightShoulder: new CFrame(1, 0.5, 0),
+		["Left Shoulder"]: new CFrame(-1, 0.5, 0).mul(CFrame.Angles(0, math.rad(-90), 0)),
+		["Right Shoulder"]: new CFrame(1, 0.5, 0).mul(CFrame.Angles(0, math.rad(90), 0)),
 	} as const,
 	MAX_RENDER_DISTANCE: 500,
 } as const;

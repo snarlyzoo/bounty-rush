@@ -10,6 +10,8 @@ class PlayerRegistry implements OnStart {
 	private gamePlayers = new Map<number, GamePlayerComponent>();
 
 	onStart(): void {
+		Players.CharacterAutoLoads = false;
+
 		Players.PlayerAdded.Connect((player) => this.onPlayerAdded(player));
 		Players.PlayerRemoving.Connect((player) => this.onPlayerRemoving(player));
 

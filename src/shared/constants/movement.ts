@@ -1,9 +1,25 @@
 import { StarterPlayer, Workspace } from "@rbxts/services";
 
-export const Config = {
+export const StateMachineConfig = {
 	MAX_STATE_CHANGE_DEPTH: 5,
 	STATE_CHANGE_WARNING_DEPTH: 2,
 } as const;
+
+export const HIP_HEIGHT = 2;
+export const MovementColliderConfig = {
+	C0: new CFrame(0, -HIP_HEIGHT, 0),
+	Cylinder: {
+		SIZE: new Vector3(3, 2, 2),
+		C0: new CFrame(0, 1.5, 0).mul(CFrame.Angles(0, 0, math.rad(90))),
+	} as const,
+	LowerSphere: {
+		SIZE: new Vector3(2, 2, 2),
+	},
+	UpperSphere: {
+		SIZE: new Vector3(2, 2, 2),
+		C0: new CFrame(0, 3, 0),
+	},
+};
 
 export const Speeds = {
 	WALKING: StarterPlayer.CharacterWalkSpeed,
@@ -21,8 +37,7 @@ export const Detection = {
 	GROUND_SEARCH_DISTANCE: 0.25,
 	CEILING_SEARCH_DISTANCE: 1,
 	WALL_SEARCH_DISTANCE: 0.5,
-	COLLISION_PART_SIZE: new Vector3(2, 3, 1),
-	COLLISION_PART_TWEEN_TIME: 0.2,
+	COLLIDER_TWEEN_TIME: 0.1,
 	CAMERA_OFFSET_TWEEN_TIME: 0.1,
 } as const;
 

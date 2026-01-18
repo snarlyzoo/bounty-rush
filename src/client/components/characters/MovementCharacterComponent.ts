@@ -1,12 +1,20 @@
 import { Component } from "@flamework/components";
 import { OnPhysics, OnRender, OnStart, OnTick } from "@flamework/core";
-import Gizmos from "@rbxts/gizmos";
 import { TweenService, Workspace } from "@rbxts/services";
 import { MovementStateMachine } from "client/classes/movement";
 import CameraController from "client/controllers/CameraController";
 import { Events } from "client/network";
 import DisposableComponent from "shared/components/DisposableComponent";
-import { AirControl, Crouching, Detection, Jumping, Sliding, Speeds, WallRunning } from "shared/constants/movement";
+import {
+	AirControl,
+	Crouching,
+	Detection,
+	Jumping,
+	MovementColliderConfig,
+	Sliding,
+	Speeds,
+	WallRunning,
+} from "shared/constants/movement";
 import { CHARACTER_TILT_SEND_RATE } from "shared/network";
 import { MovementCharacterInstance } from "shared/types/characters";
 import { MovementStateType, WallDirection } from "shared/types/movement";
@@ -32,12 +40,10 @@ class MovementCharacterComponent
 	private tiltAccumulator = 0;
 	private prevTiltAngle = 0;
 
-	private collisionPartC1Tween: Tween | undefined;
-	private collisionPartSizeTween: Tween | undefined;
-
 	private cameraTiltZ = new Instance("NumberValue");
 
 	private lastJumpTick = 0;
+	private lastLandingVelocity = new Vector3();
 
 	onStart(): void {
 		this.mass = this.instance.HumanoidRootPart.GetMass();
@@ -75,11 +81,12 @@ class MovementCharacterComponent
 			getWallSide: (normal) => this.getWallSide(normal),
 
 			getHorizontalVelocity: () => this.getHorizontalVelocity(),
+			getLastLandingVelocity: () => this.lastLandingVelocity,
 
 			getMovementStateType: () => this.getMovementStateType(),
 
-			getToSprint: () => this.getToSprint(),
-			getToCrouch: () => this.getToCrouch(),
+			getToSprint: () => this.toSprint,
+			getToCrouch: () => this.toCrouch,
 
 			setLastJumpTick: (value) => (this.lastJumpTick = value),
 		});
@@ -87,7 +94,14 @@ class MovementCharacterComponent
 		this.raycastParams.FilterDescendantsInstances = [this.instance];
 		this.raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
 
+		this.instance.Head.CanCollide = false;
+		this.instance.Torso.CanCollide = false;
+
 		this.janitor.Add(() => this.stateMachine?.destroy());
+
+		this.instance.MovementCollider.Cylinder.Transparency = 0.5;
+		this.instance.MovementCollider.LowerSphere.Transparency = 0.5;
+		this.instance.MovementCollider.UpperSphere.Transparency = 0.5;
 	}
 
 	onPhysics(dt: number): void {
@@ -95,12 +109,6 @@ class MovementCharacterComponent
 		this.instance.ControllerManager.FacingDirection = new Vector3(lookVector.X, 0, lookVector.Z).Unit;
 
 		this.stateMachine?.update(dt);
-
-		//this.instance.CollisionPart.Transparency = Gizmos.enabled ? 0.5 : 1;
-		Gizmos.log(
-			tostring(math.round(this.instance.HumanoidRootPart.AssemblyLinearVelocity.Magnitude * 100) / 100) +
-				" studs/s",
-		);
 	}
 
 	onRender(dt: number): void {
@@ -142,14 +150,6 @@ class MovementCharacterComponent
 		return this.stateMachine?.getMovementStateType() ?? MovementStateType.None;
 	}
 
-	getToSprint(): boolean {
-		return this.toSprint;
-	}
-
-	getToCrouch(): boolean {
-		return this.toCrouch;
-	}
-
 	private applyAirControlImpulse(moveDirection: Vector3): void {
 		if (moveDirection === Vector3.zero) return;
 
@@ -166,36 +166,30 @@ class MovementCharacterComponent
 	}
 
 	private performGroundCheck(): RaycastResult | undefined {
-		const cframe = this.instance.CollisionPart.GetPivot();
-		const size = this.instance.CollisionPart.Size;
-		const direction = Vector3.yAxis.mul(
-			-(
-				this.instance.Humanoid.HipHeight -
-				this.instance.CollisionPart.Weld.C0.Y +
-				Detection.GROUND_SEARCH_DISTANCE
-			),
-		);
-		const raycastResult = Workspace.Blockcast(cframe, size, direction, this.raycastParams);
+		const position = this.instance.MovementCollider.UpperSphere.GetPivot().Position;
+		const radius = MovementColliderConfig.LowerSphere.SIZE.X / 2;
+		const direction = this.instance.MovementCollider.LowerSphere.GetPivot()
+			.Position.sub(position)
+			.add(Vector3.yAxis.mul(-Detection.GROUND_SEARCH_DISTANCE));
+		const raycastResult = Workspace.Spherecast(position, radius, direction, this.raycastParams);
 		if (raycastResult) {
+			if (this.instance.HumanoidRootPart.GroundSensor.SensedPart === undefined)
+				this.lastLandingVelocity = this.instance.HumanoidRootPart.AssemblyLinearVelocity;
+
 			this.instance.HumanoidRootPart.GroundSensor.HitFrame = new CFrame(raycastResult.Position);
 			this.instance.HumanoidRootPart.GroundSensor.HitNormal = raycastResult.Normal;
 			this.instance.HumanoidRootPart.GroundSensor.SensedPart = raycastResult.Instance;
 		}
-
-		//Gizmos.drawBlockcast(cframe, size, direction, raycastResult);
-
 		return raycastResult;
 	}
 
 	private performCeilingCheck(distance: number = Detection.CEILING_SEARCH_DISTANCE): RaycastResult | undefined {
-		const cframe = this.instance.CollisionPart.GetPivot();
-		const size = this.instance.CollisionPart.Size;
-		const direction = Vector3.yAxis.mul(distance);
-		const raycastResult = Workspace.Blockcast(cframe, size, direction, this.raycastParams);
-
-		//Gizmos.drawBlockcast(cframe, size, direction, raycastResult);
-
-		return raycastResult;
+		const position = this.instance.MovementCollider.LowerSphere.GetPivot().Position;
+		const radius = MovementColliderConfig.LowerSphere.SIZE.X / 2;
+		const direction = this.instance.MovementCollider.UpperSphere.GetPivot()
+			.Position.sub(position)
+			.add(Vector3.yAxis.mul(distance));
+		return Workspace.Spherecast(position, radius, direction, this.raycastParams);
 	}
 
 	private performWallCheck(direction: WallDirection): RaycastResult | undefined {
@@ -215,79 +209,84 @@ class MovementCharacterComponent
 			return raycastResult;
 		}
 
-		//Gizmos.drawRaycast(origin, rayDir, raycastResult);
-
 		return undefined;
 	}
 
 	private configCollisionPartForState(stateType?: MovementStateType, isCrouchFallLand = false): void {
-		if (this.collisionPartC1Tween) {
-			this.collisionPartC1Tween.Cancel();
-			this.collisionPartC1Tween = undefined;
-		}
-		if (this.collisionPartSizeTween) {
-			this.collisionPartSizeTween.Cancel();
-			this.collisionPartSizeTween = undefined;
-		}
-
 		switch (stateType) {
 			case MovementStateType.Crouched: {
-				this.instance.CollisionPart.Size = Detection.COLLISION_PART_SIZE.sub(
-					new Vector3(0, Crouching.OFFSET, 0),
+				this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
+					new Vector3(Crouching.OFFSET, 0, 0),
 				);
-
-				const c1 = new CFrame(0, -(Crouching.OFFSET / 2), 0);
 				if (isCrouchFallLand) {
-					this.tweenCollisionPartC1(c1);
+					TweenService.Create(
+						this.instance.MovementCollider.LowerSphere.ColliderWeld,
+						new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+						{ C1: new CFrame() },
+					).Play();
 				} else {
-					this.instance.CollisionPart.Weld.C1 = c1;
+					this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame();
 				}
+				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Crouching.OFFSET / 2, 0, 0);
+				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Crouching.OFFSET, 0);
 
 				this.tweenCameraOffset(new Vector3(0, -Crouching.OFFSET, 0));
 
 				break;
 			}
 			case MovementStateType.CrouchFall: {
-				this.instance.CollisionPart.Size = Detection.COLLISION_PART_SIZE.sub(
-					new Vector3(0, Crouching.OFFSET, 0),
+				this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
+					new Vector3(Crouching.OFFSET, 0, 0),
 				);
-				this.instance.CollisionPart.Weld.C1 = new CFrame(0, Crouching.OFFSET / 2, 0);
+				this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame(0, -Crouching.OFFSET, 0);
+				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Crouching.OFFSET / 2, 0, 0);
+				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Crouching.OFFSET, 0);
 
 				this.tweenCameraOffset(new Vector3(0, Crouching.OFFSET, 0));
 
 				break;
 			}
 			case MovementStateType.Sliding: {
-				this.instance.CollisionPart.Size = Detection.COLLISION_PART_SIZE.sub(new Vector3(0, Sliding.OFFSET, 0));
-
-				const c1 = new CFrame(0, -(Sliding.OFFSET / 2), 0);
+				this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
+					new Vector3(Sliding.OFFSET, 0, 0),
+				);
 				if (isCrouchFallLand) {
-					this.tweenCollisionPartC1(c1);
+					TweenService.Create(
+						this.instance.MovementCollider.LowerSphere.ColliderWeld,
+						new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+						{ C1: new CFrame() },
+					).Play();
 				} else {
-					this.instance.CollisionPart.Weld.C1 = c1;
+					this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame();
 				}
+				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Sliding.OFFSET / 2, 0, 0);
+				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Sliding.OFFSET, 0);
 
 				this.tweenCameraOffset(new Vector3(0, -Sliding.OFFSET, 0));
 
 				break;
 			}
 			default: {
-				// Always tween when increasing collision part size to prevent clipping
-				this.collisionPartSizeTween = TweenService.Create(
-					this.instance.CollisionPart,
-					new TweenInfo(Detection.COLLISION_PART_TWEEN_TIME),
-					{
-						Size: Detection.COLLISION_PART_SIZE,
-					},
-				);
-				this.collisionPartSizeTween.Play();
-
-				const c1 = new CFrame();
-				if (isCrouchFallLand) {
-					this.tweenCollisionPartC1(c1);
-				} else {
-					this.instance.CollisionPart.Weld.C1 = c1;
-				}
+				TweenService.Create(
+					this.instance.MovementCollider.Cylinder,
+					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					{ Size: MovementColliderConfig.Cylinder.SIZE },
+				).Play();
+				TweenService.Create(
+					this.instance.MovementCollider.LowerSphere.ColliderWeld,
+					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					{ C1: new CFrame() },
+				).Play();
+				TweenService.Create(
+					this.instance.MovementCollider.LowerSphere.CylinderWeld,
+					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					{ C1: new CFrame() },
+				).Play();
+				TweenService.Create(
+					this.instance.MovementCollider.LowerSphere.UpperSphereWeld,
+					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					{ C1: new CFrame() },
+				).Play();
 
 				this.tweenCameraOffset(Vector3.zero);
 
@@ -302,17 +301,6 @@ class MovementCharacterComponent
 			Events.UpdateCharacterTilt.fire(angle);
 			this.prevTiltAngle = angle;
 		}
-	}
-
-	private tweenCollisionPartC1(c1: CFrame): void {
-		this.collisionPartC1Tween = TweenService.Create(
-			this.instance.CollisionPart.Weld,
-			new TweenInfo(Detection.COLLISION_PART_TWEEN_TIME),
-			{
-				C1: c1,
-			},
-		);
-		this.collisionPartC1Tween.Play();
 	}
 
 	private tweenCameraOffset(offset: Vector3): void {

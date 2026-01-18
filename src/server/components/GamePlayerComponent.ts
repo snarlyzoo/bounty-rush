@@ -1,10 +1,13 @@
 import { BaseComponent, Component, Components } from "@flamework/components";
 import { OnStart } from "@flamework/core";
+//import Gizmo from "@rbxts/gizmo";
 import { Players } from "@rbxts/services";
 import { Events, ORIGIN_ERROR_TOLERANCE, PING_ERROR_TOLERANCE } from "server/network";
 import { WeaponComponent } from "shared/components/weapons";
 import { HitscanFirearmComponent, ProjectileFirearmComponent } from "shared/components/weapons/firearms";
 import { ViewmodelConfig } from "shared/constants/characters";
+import { HIP_HEIGHT, MovementColliderConfig } from "shared/constants/movement";
+import { MovementColliderInstance } from "shared/types/movement";
 import { ProjectileRecord } from "shared/types/projectiles";
 import { SlotType } from "shared/types/weapons";
 import { getSingleComponent } from "shared/utils/components";
@@ -37,6 +40,8 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		this.instance.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 		this.instance.CharacterAppearanceLoaded.Connect((character) => this.onCharacterAppearanceLoaded(character));
 		this.instance.CharacterRemoving.Connect(() => this.onCharacterRemoving());
+
+		this.instance.LoadCharacter();
 	}
 
 	equip(slotType: SlotType): void {
@@ -160,10 +165,9 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 			throw "ProjectileFirearmComponent not found";
 		const firearm = this.currentWeapon as ProjectileFirearmComponent;
 
-		/**
 		const serverOrigin = this.character.GetPivot().Position.sub(new Vector3(0, ViewmodelConfig.CAMERA_OFFSET_Y, 0));
-		if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
-		*/
+		//Gizmo.arrow.createWithStyle({ color: new Color3(0, 1, 0), scale: 0.05 }, origin, serverOrigin).enable();
+		//if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
 
 		if (direction === Vector3.zero) throw "Invalid direction vector";
 		direction = direction.Unit;
@@ -228,64 +232,114 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		if (this.isAlive && this.humanoid) this.humanoid.TakeDamage(this.humanoid.MaxHealth);
 	}
 
-	private createControllerManager(character: Model, rootPart: BasePart, humanoid: Humanoid): ControllerManager {
+	private createControllerManager(character: Model, rootPart: BasePart): ControllerManager {
 		const controllerManager = new Instance("ControllerManager");
-
-		this.createAirController(controllerManager);
-		this.createGroundController(controllerManager, humanoid.HipHeight);
-
-		controllerManager.GroundSensor = this.createGroundSensor(rootPart);
-		this.createWallSensor(rootPart);
-
 		controllerManager.RootPart = rootPart;
-		controllerManager.Parent = character;
-		return controllerManager;
-	}
 
-	private createAirController(parent: ControllerManager): AirController {
 		const airController = new Instance("AirController");
 		airController.BalanceRigidityEnabled = true;
 		airController.MaintainLinearMomentum = true;
 		airController.MaintainAngularMomentum = false;
-		airController.Parent = parent;
-		return airController;
-	}
+		airController.Parent = controllerManager;
 
-	private createGroundController(parent: ControllerManager, groundOffset: number): GroundController {
 		const groundController = new Instance("GroundController");
 		groundController.BalanceRigidityEnabled = true;
-		groundController.GroundOffset = groundOffset;
-		groundController.Parent = parent;
-		return groundController;
-	}
+		groundController.GroundOffset = HIP_HEIGHT;
+		groundController.Parent = controllerManager;
 
-	private createGroundSensor(parent: BasePart): ControllerPartSensor {
 		const groundSensor = new Instance("ControllerPartSensor");
 		groundSensor.Name = "GroundSensor";
 		groundSensor.SensorMode = Enum.SensorMode.Floor;
 		groundSensor.UpdateType = Enum.SensorUpdateType.Manual;
-		groundSensor.Parent = parent;
-		return groundSensor;
-	}
+		groundSensor.Parent = rootPart;
 
-	private createWallSensor(parent: BasePart): ControllerPartSensor {
 		const wallSensor = new Instance("ControllerPartSensor");
 		wallSensor.Name = "WallSensor";
 		wallSensor.SensorMode = Enum.SensorMode.Ladder;
 		wallSensor.UpdateType = Enum.SensorUpdateType.Manual;
-		wallSensor.Parent = parent;
-		return wallSensor;
+		wallSensor.Parent = rootPart;
+
+		controllerManager.GroundSensor = groundSensor;
+		controllerManager.Parent = character;
+
+		return controllerManager;
+	}
+
+	private createMovementCollider(character: Model, rootPart: BasePart): MovementColliderInstance {
+		const movementCollider = new Instance("Model");
+		movementCollider.Name = "MovementCollider";
+
+		const cylinder = new Instance("Part");
+		cylinder.Name = "Cylinder";
+		cylinder.Size = MovementColliderConfig.Cylinder.SIZE;
+		cylinder.Shape = Enum.PartType.Cylinder;
+
+		const lowerSphere = new Instance("Part");
+		lowerSphere.Name = "LowerSphere";
+		lowerSphere.Size = MovementColliderConfig.LowerSphere.SIZE;
+		lowerSphere.Shape = Enum.PartType.Ball;
+
+		const upperSphere = new Instance("Part");
+		upperSphere.Name = "UpperSphere";
+		upperSphere.Size = MovementColliderConfig.UpperSphere.SIZE;
+		upperSphere.Shape = Enum.PartType.Ball;
+
+		for (const part of [cylinder, lowerSphere, upperSphere]) {
+			part.CastShadow = false;
+			part.Transparency = 1;
+			part.CustomPhysicalProperties = new PhysicalProperties(0.7, 0, 0, 100, 100);
+			part.Massless = true;
+			part.Parent = movementCollider;
+		}
+
+		const colliderWeld = new Instance("Weld");
+		colliderWeld.Name = "ColliderWeld";
+		colliderWeld.C0 = MovementColliderConfig.C0;
+		colliderWeld.Part0 = rootPart;
+		colliderWeld.Part1 = lowerSphere;
+		colliderWeld.Parent = lowerSphere;
+
+		const cylinderWeld = new Instance("Weld");
+		cylinderWeld.Name = "CylinderWeld";
+		cylinderWeld.C0 = MovementColliderConfig.Cylinder.C0;
+		cylinderWeld.Part0 = lowerSphere;
+		cylinderWeld.Part1 = cylinder;
+		cylinderWeld.Parent = lowerSphere;
+
+		const upperSphereWeld = new Instance("Weld");
+		upperSphereWeld.Name = "UpperSphereWeld";
+		upperSphereWeld.C0 = MovementColliderConfig.UpperSphere.C0;
+		upperSphereWeld.Part0 = lowerSphere;
+		upperSphereWeld.Part1 = upperSphere;
+		upperSphereWeld.Parent = lowerSphere;
+
+		movementCollider.PrimaryPart = lowerSphere;
+		movementCollider.Parent = character;
+
+		return movementCollider as MovementColliderInstance;
 	}
 
 	private createToolJoint(character: Model): Motor6D {
-		const upperTorso = character.FindFirstChild("UpperTorso");
-		if (!upperTorso || !upperTorso.IsA("BasePart")) throw "UpperTorso not found";
+		const torso = character.FindFirstChild("Torso");
+		if (!torso || !torso.IsA("BasePart")) throw "Torso not found";
 
 		const toolJoint = new Instance("Motor6D");
 		toolJoint.Name = "ToolJoint";
-		toolJoint.Part0 = upperTorso;
-		toolJoint.Parent = upperTorso;
+		toolJoint.Part0 = torso;
+		toolJoint.Parent = torso;
+
 		return toolJoint;
+	}
+
+	private configCharacterParts(character: Model, rootPart: BasePart): void {
+		character
+			.GetChildren()
+			.filter((child) => child.IsA("BasePart"))
+			.forEach((part) => {
+				part.CanCollide = false;
+				if (part !== rootPart) part.Massless = true;
+			});
+		rootPart.CanQuery = false;
 	}
 
 	private getWeaponsFromBackpack(backpack: Backpack): WeaponsMap {
@@ -317,19 +371,23 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 			this.backpack = backpack;
 
 			this.character = character;
+			character.PrimaryPart = rootPart;
+
 			this.humanoid = humanoid;
-			this.toolJoint = this.createToolJoint(character);
-
 			humanoid.EvaluateStateMachine = false;
-			this.createControllerManager(character, rootPart, humanoid);
 
+			this.createControllerManager(character, rootPart);
+			this.createMovementCollider(character, rootPart);
+			task.defer(() => this.configCharacterParts(character, rootPart));
+
+			this.toolJoint = this.createToolJoint(character);
 			this.weapons = this.getWeaponsFromBackpack(backpack);
 
 			humanoid.HealthChanged.Connect((health) => {
 				if (health <= 0) humanoid.ChangeState(Enum.HumanoidStateType.Dead);
 			});
 			character.DescendantRemoving.Connect((descendant) => {
-				if (descendant === rootPart) humanoid.TakeDamage(humanoid.Health);
+				if (descendant === rootPart) humanoid.TakeDamage(humanoid.MaxHealth);
 			});
 			humanoid.Died.Connect(() => this.onHumanoidDied());
 
@@ -345,6 +403,7 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 				const handle = child.FindFirstChild("Handle");
 				if (handle && handle.IsA("BasePart")) {
 					handle.CanQuery = false;
+					handle.Massless = true;
 				}
 			}
 		}

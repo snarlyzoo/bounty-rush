@@ -12,7 +12,7 @@ import {
 	WalkingState,
 	WallRunningState,
 } from "./states";
-import { Config } from "shared/constants/movement";
+import { StateMachineConfig } from "shared/constants/movement";
 
 class MovementStateMachine {
 	private readonly states: Record<MovementStateType, MovementState>;
@@ -47,10 +47,10 @@ class MovementStateMachine {
 
 		if (depth === 0 && !this.currentState.exit(stateType)) return;
 
-		if (depth > Config.STATE_CHANGE_WARNING_DEPTH) {
-			warn(`State change depth exceeded ${Config.STATE_CHANGE_WARNING_DEPTH}`);
+		if (depth > StateMachineConfig.STATE_CHANGE_WARNING_DEPTH) {
+			warn(`State change depth exceeded ${StateMachineConfig.STATE_CHANGE_WARNING_DEPTH}`);
 		}
-		if (depth > Config.MAX_STATE_CHANGE_DEPTH) {
+		if (depth > StateMachineConfig.MAX_STATE_CHANGE_DEPTH) {
 			warn("Max state change depth exceeded");
 			return;
 		}

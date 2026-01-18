@@ -1,5 +1,5 @@
 import { RunService } from "@rbxts/services";
-import { Crouching } from "shared/constants/movement";
+import { Crouching, HIP_HEIGHT } from "shared/constants/movement";
 import { MovementStateType } from "shared/types/movement";
 import MovementState from "./MovementState";
 
@@ -12,7 +12,7 @@ class CrouchFallState extends MovementState {
 		this.context.controllerManager.MovingDirection = Vector3.zero;
 
 		this.context.groundSensor.SensedPart = undefined;
-		this.context.groundController.GroundOffset = this.context.humanoid.HipHeight - Crouching.OFFSET;
+		this.context.groundController.GroundOffset = HIP_HEIGHT - Crouching.OFFSET;
 
 		this.context.configCollisionPartForState(this.stateType);
 
@@ -42,7 +42,7 @@ class CrouchFallState extends MovementState {
 	}
 
 	private resetCrouchProperties(delayed = false) {
-		this.context.groundController.GroundOffset = this.context.humanoid.HipHeight;
+		this.context.groundController.GroundOffset = HIP_HEIGHT;
 		this.context.configCollisionPartForState(delayed ? this.context.getMovementStateType() : undefined, delayed);
 	}
 

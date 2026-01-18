@@ -5,10 +5,11 @@ import Signal from "@rbxts/signal";
 import { MovementCharacterComponent, WeaponCharacterComponent } from "client/components/characters";
 import { Events } from "client/network";
 import { SlotType } from "shared/types/weapons";
+import CameraController from "./CameraController";
 
 @Controller()
 class CharacterController implements OnStart {
-	constructor(private components: Components) {}
+	constructor(private components: Components, private cameraController: CameraController) {}
 
 	readonly WeaponCharacterAdded = new Signal<(weaponCharacter: WeaponCharacterComponent) => void>();
 
@@ -16,7 +17,9 @@ class CharacterController implements OnStart {
 	private weaponCharacter: WeaponCharacterComponent | undefined;
 
 	onStart(): void {
-		Players.LocalPlayer.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
+		const player = Players.LocalPlayer;
+		if (player.Character !== undefined) this.onCharacterAdded(player.Character);
+		player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
 		this.setResetButtonCallback();
 		this.setupControls();
@@ -92,6 +95,9 @@ class CharacterController implements OnStart {
 			this.components.removeComponent<MovementCharacterComponent>(character);
 			this.components.removeComponent<WeaponCharacterComponent>(character);
 		});
+
+		this.cameraController.camera.CameraSubject = humanoid;
+		this.cameraController.camera.CameraType = Enum.CameraType.Custom;
 
 		this.WeaponCharacterAdded.Fire(this.weaponCharacter);
 	}

@@ -48,6 +48,7 @@ export interface MovementStateContext {
 	getWallSide: (normal: Vector3) => WallDirection;
 
 	getHorizontalVelocity: () => Vector3;
+	getLastLandingVelocity: () => Vector3;
 
 	getMovementStateType: () => MovementStateType;
 
@@ -55,4 +56,14 @@ export interface MovementStateContext {
 	getToCrouch: () => boolean;
 
 	setLastJumpTick: (value: number) => void;
+}
+
+export interface MovementColliderInstance extends Model {
+	Cylinder: BasePart;
+	LowerSphere: BasePart & {
+		ColliderWeld: Weld;
+		CylinderWeld: Weld;
+		UpperSphereWeld: Weld;
+	};
+	UpperSphere: BasePart;
 }

@@ -1,5 +1,5 @@
 import { Workspace } from "@rbxts/services";
-import { Speeds, WallRunning } from "shared/constants/movement";
+import { HIP_HEIGHT, Speeds, WallRunning } from "shared/constants/movement";
 import { MovementStateType, WallDirection } from "shared/types/movement";
 import MovementState from "./MovementState";
 
@@ -55,7 +55,7 @@ class WallRunningState extends MovementState {
 	override exit() {
 		this.context.controllerManager.GroundSensor = this.context.groundSensor;
 
-		this.context.groundController.GroundOffset = this.context.humanoid.HipHeight;
+		this.context.groundController.GroundOffset = HIP_HEIGHT;
 
 		this.context.tiltCameraForWallRun();
 

@@ -3,10 +3,10 @@ import { TweenService } from "@rbxts/services";
 import CameraController from "client/controllers/CameraController";
 import { TiltCharacters } from "shared/constants/characters";
 import { CHARACTER_TILT_SEND_RATE } from "shared/network";
-import { TiltCharacterInstance } from "shared/types/characters";
+import { R6CharacterInstance } from "shared/types/characters";
 
 @Component()
-class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
+class TiltCharacterComponent extends BaseComponent<{}, R6CharacterInstance> {
 	constructor(private cameraController: CameraController) {
 		super();
 	}
@@ -26,21 +26,22 @@ class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
 
 		const target = angle ?? this.lastAngle;
 
-		TweenService.Create(this.instance.Head.Neck, this.tweenInfo, {
-			C0: TiltCharacters.R15_JOINT_CFRAMES.Neck.mul(CFrame.Angles(target, 0, 0)),
+		TweenService.Create(this.instance.Torso.Neck, this.tweenInfo, {
+			C0: TiltCharacters.R6_JOINT_CFRAMES.Neck.mul(CFrame.Angles(target + math.rad(-90), 0, math.rad(180))),
 		}).Play();
 
-		if (this.instance.UpperTorso.ToolJoint !== undefined) {
-			const tool = this.instance.UpperTorso.ToolJoint.Part1?.Parent;
+		const toolJoint = this.instance.Torso.FindFirstChild("ToolJoint");
+		if (toolJoint !== undefined && toolJoint.IsA("Motor6D")) {
+			const tool = toolJoint.Part1?.Parent;
 
-			let leftShoulderC0 = TiltCharacters.R15_JOINT_CFRAMES.LeftShoulder;
-			let rightShoulderC0 = TiltCharacters.R15_JOINT_CFRAMES.RightShoulder;
+			let leftShoulderC0 = TiltCharacters.R6_JOINT_CFRAMES["Left Shoulder"];
+			let rightShoulderC0 = TiltCharacters.R6_JOINT_CFRAMES["Right Shoulder"];
 			let toolJointC0;
 			if (tool !== undefined) {
 				if (tool.GetAttribute("TwoHanded") === true)
-					leftShoulderC0 = leftShoulderC0.mul(CFrame.Angles(target, 0, 0));
-				rightShoulderC0 = rightShoulderC0.mul(CFrame.Angles(target, 0, 0));
-				toolJointC0 = rightShoulderC0.mul(new CFrame(-1, -0.5, 0));
+					leftShoulderC0 = leftShoulderC0.mul(CFrame.Angles(0, 0, -target));
+				rightShoulderC0 = rightShoulderC0.mul(CFrame.Angles(0, 0, target));
+				toolJointC0 = rightShoulderC0.mul(new CFrame(0, -0.5, -1).mul(CFrame.Angles(0, -math.rad(90), 0)));
 			}
 
 			/**
@@ -48,17 +49,16 @@ class TiltCharacterComponent extends BaseComponent<{}, TiltCharacterInstance> {
 			 * This ensures the shoulders return to their original position when the tool is unequipped,
 			 * while avoiding redundant tweening afterward.
 			 */
-			if (this.instance.LeftUpperArm.LeftShoulder.C0 !== leftShoulderC0)
-				TweenService.Create(this.instance.LeftUpperArm.LeftShoulder, this.tweenInfo, {
+			if (this.instance.Torso["Left Shoulder"].C0 !== leftShoulderC0)
+				TweenService.Create(this.instance.Torso["Left Shoulder"], this.tweenInfo, {
 					C0: leftShoulderC0,
 				}).Play();
-			if (this.instance.RightUpperArm.RightShoulder.C0 !== rightShoulderC0)
-				TweenService.Create(this.instance.RightUpperArm.RightShoulder, this.tweenInfo, {
+			if (this.instance.Torso["Right Shoulder"].C0 !== rightShoulderC0)
+				TweenService.Create(this.instance.Torso["Right Shoulder"], this.tweenInfo, {
 					C0: rightShoulderC0,
 				}).Play();
 
-			if (toolJointC0)
-				TweenService.Create(this.instance.UpperTorso.ToolJoint, this.tweenInfo, { C0: toolJointC0 }).Play();
+			if (toolJointC0) TweenService.Create(toolJoint, this.tweenInfo, { C0: toolJointC0 }).Play();
 		}
 
 		this.lastAngle = target;
