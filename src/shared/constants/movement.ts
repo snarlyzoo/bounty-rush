@@ -19,6 +19,8 @@ export const MovementColliderConfig = {
 		SIZE: new Vector3(2, 2, 2),
 		C0: new CFrame(0, 3, 0),
 	},
+	COLLIDER_TWEEN_TIME: 0.1,
+	CAMERA_OFFSET_TWEEN_TIME: 0.1,
 };
 
 export const Speeds = {
@@ -37,8 +39,7 @@ export const Detection = {
 	GROUND_SEARCH_DISTANCE: 0.25,
 	CEILING_SEARCH_DISTANCE: 1,
 	WALL_SEARCH_DISTANCE: 0.5,
-	COLLIDER_TWEEN_TIME: 0.1,
-	CAMERA_OFFSET_TWEEN_TIME: 0.1,
+	VELOCITY_TRACKING_TIME: 0.2,
 } as const;
 
 export const AirControl = {

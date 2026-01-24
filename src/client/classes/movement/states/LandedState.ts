@@ -9,7 +9,7 @@ class LandedState extends MovementState {
 
 	enter(prevStateType: MovementStateType) {
 		if (this.context.groundSensor.SensedPart?.HasTag("Trampoline")) {
-			const velocity = this.context.getLastLandingVelocity();
+			const velocity = this.context.getMaxTrackedVelocity();
 			this.context.rootPart.AssemblyLinearVelocity = new Vector3(velocity.X, math.abs(velocity.Y), velocity.Z);
 			return MovementStateType.Freefall;
 		}

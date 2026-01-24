@@ -43,7 +43,9 @@ class MovementCharacterComponent
 	private cameraTiltZ = new Instance("NumberValue");
 
 	private lastJumpTick = 0;
-	private lastLandingVelocity = new Vector3();
+
+	private maxTrackedVelocity = new Vector3();
+	private lastVelocityTrackTick = 0;
 
 	onStart(): void {
 		this.mass = this.instance.HumanoidRootPart.GetMass();
@@ -81,7 +83,7 @@ class MovementCharacterComponent
 			getWallSide: (normal) => this.getWallSide(normal),
 
 			getHorizontalVelocity: () => this.getHorizontalVelocity(),
-			getLastLandingVelocity: () => this.lastLandingVelocity,
+			getMaxTrackedVelocity: () => this.maxTrackedVelocity,
 
 			getMovementStateType: () => this.getMovementStateType(),
 
@@ -109,6 +111,15 @@ class MovementCharacterComponent
 		this.instance.ControllerManager.FacingDirection = new Vector3(lookVector.X, 0, lookVector.Z).Unit;
 
 		this.stateMachine?.update(dt);
+
+		const velocity = this.instance.HumanoidRootPart.AssemblyLinearVelocity;
+		if (
+			velocity.Magnitude > this.maxTrackedVelocity.Magnitude ||
+			os.clock() - this.lastVelocityTrackTick > Detection.VELOCITY_TRACKING_TIME
+		) {
+			this.maxTrackedVelocity = velocity;
+			this.lastVelocityTrackTick = os.clock();
+		}
 	}
 
 	onRender(dt: number): void {
@@ -173,9 +184,6 @@ class MovementCharacterComponent
 			.add(Vector3.yAxis.mul(-Detection.GROUND_SEARCH_DISTANCE));
 		const raycastResult = Workspace.Spherecast(position, radius, direction, this.raycastParams);
 		if (raycastResult) {
-			if (this.instance.HumanoidRootPart.GroundSensor.SensedPart === undefined)
-				this.lastLandingVelocity = this.instance.HumanoidRootPart.AssemblyLinearVelocity;
-
 			this.instance.HumanoidRootPart.GroundSensor.HitFrame = new CFrame(raycastResult.Position);
 			this.instance.HumanoidRootPart.GroundSensor.HitNormal = raycastResult.Normal;
 			this.instance.HumanoidRootPart.GroundSensor.SensedPart = raycastResult.Instance;
@@ -221,7 +229,7 @@ class MovementCharacterComponent
 				if (isCrouchFallLand) {
 					TweenService.Create(
 						this.instance.MovementCollider.LowerSphere.ColliderWeld,
-						new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+						new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 						{ C1: new CFrame() },
 					).Play();
 				} else {
@@ -253,7 +261,7 @@ class MovementCharacterComponent
 				if (isCrouchFallLand) {
 					TweenService.Create(
 						this.instance.MovementCollider.LowerSphere.ColliderWeld,
-						new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+						new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 						{ C1: new CFrame() },
 					).Play();
 				} else {
@@ -269,22 +277,22 @@ class MovementCharacterComponent
 			default: {
 				TweenService.Create(
 					this.instance.MovementCollider.Cylinder,
-					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 					{ Size: MovementColliderConfig.Cylinder.SIZE },
 				).Play();
 				TweenService.Create(
 					this.instance.MovementCollider.LowerSphere.ColliderWeld,
-					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 					{ C1: new CFrame() },
 				).Play();
 				TweenService.Create(
 					this.instance.MovementCollider.LowerSphere.CylinderWeld,
-					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 					{ C1: new CFrame() },
 				).Play();
 				TweenService.Create(
 					this.instance.MovementCollider.LowerSphere.UpperSphereWeld,
-					new TweenInfo(Detection.COLLIDER_TWEEN_TIME),
+					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 					{ C1: new CFrame() },
 				).Play();
 
@@ -304,7 +312,7 @@ class MovementCharacterComponent
 	}
 
 	private tweenCameraOffset(offset: Vector3): void {
-		TweenService.Create(this.instance.Humanoid, new TweenInfo(Detection.CAMERA_OFFSET_TWEEN_TIME), {
+		TweenService.Create(this.instance.Humanoid, new TweenInfo(MovementColliderConfig.CAMERA_OFFSET_TWEEN_TIME), {
 			CameraOffset: offset,
 		}).Play();
 	}
@@ -316,7 +324,7 @@ class MovementCharacterComponent
 		} else if (direction === WallDirection.Right) {
 			tiltAngle = WallRunning.CAMERA_TILT_ANGLE;
 		}
-		TweenService.Create(this.cameraTiltZ, new TweenInfo(Detection.CAMERA_OFFSET_TWEEN_TIME), {
+		TweenService.Create(this.cameraTiltZ, new TweenInfo(MovementColliderConfig.CAMERA_OFFSET_TWEEN_TIME), {
 			Value: tiltAngle,
 		}).Play();
 	}

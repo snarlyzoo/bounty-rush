@@ -48,7 +48,7 @@ export interface MovementStateContext {
 	getWallSide: (normal: Vector3) => WallDirection;
 
 	getHorizontalVelocity: () => Vector3;
-	getLastLandingVelocity: () => Vector3;
+	getMaxTrackedVelocity: () => Vector3;
 
 	getMovementStateType: () => MovementStateType;
 
