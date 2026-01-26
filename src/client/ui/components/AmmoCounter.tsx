@@ -9,12 +9,9 @@ const AmmoCounter = ({ firearm }: AmmoCounterProps): React.Element => {
 	const [ammoCount, setAmmoCount] = useState<number>(0);
 
 	useEffect(() => {
-		setAmmoCount(firearm.getAmmoCount());
-		const connections = [
-			firearm.Fired.Connect(() => setAmmoCount(firearm.getAmmoCount())),
-			firearm.Reloaded.Connect(() => setAmmoCount(firearm.getAmmoCount())),
-		];
-		return () => connections.forEach((connection) => connection.Disconnect());
+		setAmmoCount(firearm.attributes.AmmoCount);
+		const connection = firearm.onAttributeChanged("AmmoCount", (newValue) => setAmmoCount(newValue));
+		return () => connection.Disconnect();
 	}, [firearm]);
 
 	return (
@@ -33,7 +30,7 @@ const AmmoCounter = ({ firearm }: AmmoCounterProps): React.Element => {
 			<uistroke
 				LineJoinMode={Enum.LineJoinMode.Miter}
 				StrokeSizingMode={Enum.StrokeSizingMode.ScaledSize}
-				Thickness={0.05}
+				Thickness={0.1}
 			/>
 		</textlabel>
 	);

@@ -27,10 +27,10 @@ const WeaponSlot = ({ weaponCharacter }: WeaponSlotProps): React.Element => {
 			AnchorPoint={new Vector2(1, 1)}
 			BackgroundTransparency={1}
 			Position={UDim2.fromScale(1, 1)}
-			Size={UDim2.fromScale(0.2, 0.2)}
+			Size={UDim2.fromScale(0.25, 0.1)}
 		>
-			<uiaspectratioconstraint AspectRatio={3} />
-			<uipadding PaddingBottom={new UDim(0.1)} PaddingRight={new UDim(0.05)} />
+			<uiaspectratioconstraint AspectRatio={3} DominantAxis={Enum.DominantAxis.Height} />
+			<uipadding PaddingBottom={new UDim(0.1)} PaddingRight={new UDim(0.033)} />
 
 			{firearm && <AmmoCounter firearm={firearm} />}
 		</frame>

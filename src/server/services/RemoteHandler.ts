@@ -22,6 +22,8 @@ class RemoteHandler implements OnStart {
 		Events.FireProjectile.connect((...args) => this.onFireProjectile(...args));
 		Events.RegisterProjectileHit.connect((...args) => this.onRegisterProjectileHit(...args));
 
+		Events.ReloadFirearm.connect((player) => this.onReloadFirearm(player));
+
 		print("RemoteHandler started");
 	}
 
@@ -103,6 +105,14 @@ class RemoteHandler implements OnStart {
 			);
 		} catch (err) {
 			warn(`Failed to register projectile hit for ${player.Name}: ${err}`);
+		}
+	}
+
+	private onReloadFirearm(player: Player): void {
+		try {
+			this.useGamePlayer(player, (gamePlayer) => gamePlayer.reloadFirearm());
+		} catch (err) {
+			warn(`Failed to reload firearm for ${player.Name}: ${err}`);
 		}
 	}
 }

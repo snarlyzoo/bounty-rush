@@ -4,7 +4,11 @@ import { OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
 import { Events, ORIGIN_ERROR_TOLERANCE, PING_ERROR_TOLERANCE } from "server/network";
 import { WeaponComponent } from "shared/components/weapons";
-import { HitscanFirearmComponent, ProjectileFirearmComponent } from "shared/components/weapons/firearms";
+import {
+	FirearmComponent,
+	HitscanFirearmComponent,
+	ProjectileFirearmComponent,
+} from "shared/components/weapons/firearms";
 import { ViewmodelConfig } from "shared/constants/characters";
 import { HIP_HEIGHT, MovementColliderConfig } from "shared/constants/movement";
 import { MovementColliderInstance } from "shared/types/movement";
@@ -33,6 +37,7 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 	private currentWeapon: WeaponComponent | undefined;
 
 	private lastFirearmFireTick = os.clock();
+	private lastFirearmReloadTick = os.clock();
 
 	private projectileRecords = new Map<number, ProjectileRecord>();
 
@@ -42,6 +47,17 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		this.instance.CharacterRemoving.Connect(() => this.onCharacterRemoving());
 
 		this.instance.LoadCharacter();
+	}
+
+	resetCharacter(): void {
+		if (this.isAlive && this.humanoid) this.humanoid.TakeDamage(this.humanoid.MaxHealth);
+	}
+
+	updateTilt(angle?: number): void {
+		if (!this.character) return;
+		if (!this.isAlive) return;
+
+		Events.CharacterTiltChanged.except(this.instance, this.character, angle);
 	}
 
 	equip(slotType: SlotType): void {
@@ -85,8 +101,12 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		if (direction === Vector3.zero) throw "Invalid direction vector";
 		direction = direction.Unit;
 
-		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM) throw "Firing too quickly";
+		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM - PING_ERROR_TOLERANCE)
+			throw "Firing too quickly";
 		this.lastFirearmFireTick = os.clock();
+
+		if (firearm.attributes.AmmoCount <= 0) throw "No ammo to fire";
+		firearm.attributes.AmmoCount--;
 
 		let endPosition = origin.add(direction.Unit.mul(firearm.attributes.HitscanRange));
 		if (hitPart && hitPosition) {
@@ -123,8 +143,12 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
 		*/
 
-		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM) throw "Firing too quickly";
+		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM - PING_ERROR_TOLERANCE)
+			throw "Firing too quickly";
 		this.lastFirearmFireTick = os.clock();
+
+		if (firearm.attributes.AmmoCount <= 0) throw "No ammo to fire";
+		firearm.attributes.AmmoCount--;
 
 		const endPositions: Vector3[] = [];
 		pelletData.forEach(([direction, hitPart, hitPosition]) => {
@@ -165,15 +189,19 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 			throw "ProjectileFirearmComponent not found";
 		const firearm = this.currentWeapon as ProjectileFirearmComponent;
 
-		const serverOrigin = this.character.GetPivot().Position.sub(new Vector3(0, ViewmodelConfig.CAMERA_OFFSET_Y, 0));
+		//const serverOrigin = this.character.GetPivot().Position.sub(new Vector3(0, ViewmodelConfig.CAMERA_OFFSET_Y, 0));
 		//Gizmo.arrow.createWithStyle({ color: new Color3(0, 1, 0), scale: 0.05 }, origin, serverOrigin).enable();
 		//if (origin.sub(serverOrigin).Magnitude > ORIGIN_ERROR_TOLERANCE) throw "Invalid origin position";
 
 		if (direction === Vector3.zero) throw "Invalid direction vector";
 		direction = direction.Unit;
 
-		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM) throw "Firing too quickly";
+		if (os.clock() - this.lastFirearmFireTick < 60 / firearm.attributes.RPM - PING_ERROR_TOLERANCE)
+			throw "Firing too quickly";
 		this.lastFirearmFireTick = os.clock();
+
+		if (firearm.attributes.AmmoCount <= 0) throw "No ammo to fire";
+		firearm.attributes.AmmoCount--;
 
 		const projectileRecord: ProjectileRecord = {
 			origin,
@@ -221,15 +249,18 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		this.projectileRecords.delete(firedTimestamp);
 	}
 
-	updateTilt(angle?: number): void {
-		if (!this.character) return;
-		if (!this.isAlive) return;
+	reloadFirearm(): void {
+		if (!this.character) throw "Character not found";
+		if (!this.isAlive) throw "Character is not alive";
 
-		Events.CharacterTiltChanged.except(this.instance, this.character, angle);
-	}
+		if (!this.currentWeapon || !(this.currentWeapon instanceof FirearmComponent))
+			throw "FirearmComponent not found";
+		const firearm = this.currentWeapon as FirearmComponent;
 
-	resetCharacter(): void {
-		if (this.isAlive && this.humanoid) this.humanoid.TakeDamage(this.humanoid.MaxHealth);
+		if (os.clock() - this.lastFirearmReloadTick < firearm.attributes.ReloadTime) throw "Reloading too quickly";
+		this.lastFirearmReloadTick = os.clock();
+
+		firearm.attributes.AmmoCount = firearm.attributes.MagazineSize;
 	}
 
 	private createControllerManager(character: Model, rootPart: BasePart): ControllerManager {

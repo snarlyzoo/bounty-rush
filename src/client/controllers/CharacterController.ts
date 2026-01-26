@@ -24,6 +24,7 @@ class CharacterController implements OnStart {
 		player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
 		this.setResetButtonCallback();
+		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Health, false);
 		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false);
 
 		this.setupControls();

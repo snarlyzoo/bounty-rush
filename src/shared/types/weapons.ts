@@ -33,6 +33,7 @@ export interface FirearmAttributes extends WeaponAttributes {
 	FireMode: FireMode;
 	RPM: number;
 	Damage: number;
+	AmmoCount: number;
 	MagazineSize: number;
 	ReloadTime: number;
 }

@@ -31,15 +31,10 @@ abstract class FirearmClientComponent<
 		super(characterController);
 	}
 
-	readonly Fired = new Signal<() => void>();
-	readonly Reloaded = new Signal<() => void>();
-
 	override characterAnimationTracks: FirearmAnimationTracks = {};
 	override viewmodelAnimationTracks: FirearmAnimationTracks = {};
 
 	protected raycastParams = new RaycastParams();
-
-	protected ammoCount = 0;
 
 	private toFire = false;
 	private isFiring = false;
@@ -54,8 +49,6 @@ abstract class FirearmClientComponent<
 			this.raycastParams.FilterDescendantsInstances = [this.weaponCharacter.instance];
 			this.raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
 		}
-
-		this.ammoCount = this.attributes.MagazineSize;
 
 		if (this.attributes.FireMode === FireMode.Burst) {
 			const burstFirearmAttributes = {
@@ -78,11 +71,11 @@ abstract class FirearmClientComponent<
 			if (this.isReloading) this.isReloading = false;
 
 			task.spawn(() => {
-				while (this.toFire && this.equipped && this.ammoCount > 0) {
+				while (this.toFire && this.equipped && this.attributes.AmmoCount > 0) {
 					if (this.burstFirearmAttributes) {
 						for (let i = 0; i < this.burstFirearmAttributes.BurstCount; i++) {
 							this.fire();
-							if (this.ammoCount <= 0) break;
+							if (this.attributes.AmmoCount <= 0) break;
 							if (i < this.burstFirearmAttributes.BurstCount - 1)
 								task.wait(60 / this.burstFirearmAttributes.BurstRPM);
 						}
@@ -101,7 +94,7 @@ abstract class FirearmClientComponent<
 
 	reload(): void {
 		if (!this.equipped || this.isFiring || this.isReloading) return;
-		if (this.ammoCount >= this.attributes.MagazineSize) return;
+		if (this.attributes.AmmoCount >= this.attributes.MagazineSize) return;
 
 		this.isReloading = true;
 
@@ -111,16 +104,11 @@ abstract class FirearmClientComponent<
 		task.delay(this.attributes.ReloadTime, () => {
 			if (!this.isReloading) return;
 
-			this.ammoCount = this.attributes.MagazineSize;
+			this.attributes.AmmoCount = this.attributes.MagazineSize;
 			this.isReloading = false;
 
-			this.Reloaded.Fire();
-			Events.ReloadFirearm(this.attributes.SlotType);
+			Events.ReloadFirearm();
 		});
-	}
-
-	getAmmoCount(): number {
-		return this.ammoCount;
 	}
 
 	protected fire(): void {
@@ -130,14 +118,12 @@ abstract class FirearmClientComponent<
 		const direction = cameraCFrame.LookVector;
 
 		this.fireBullet(origin, direction);
-		this.ammoCount--;
+		this.attributes.AmmoCount--;
 
 		this.weaponVFXManager.renderFireEffects(this);
 
 		this.characterAnimationTracks.Fire?.Play(0);
 		this.viewmodelAnimationTracks.Fire?.Play(0);
-
-		this.Fired.Fire();
 	}
 
 	protected abstract fireBullet(origin: Vector3, direction: Vector3): RaycastResult | undefined;
