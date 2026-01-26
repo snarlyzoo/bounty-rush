@@ -23,10 +23,7 @@ class CharacterController implements OnStart {
 		if (player.Character !== undefined) this.onCharacterAdded(player.Character);
 		player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
-		this.setResetButtonCallback();
-		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Health, false);
-		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false);
-
+		this.configCoreGui();
 		this.setupControls();
 
 		print("CharacterController started");
@@ -36,7 +33,10 @@ class CharacterController implements OnStart {
 		return this.weaponCharacter;
 	}
 
-	private setResetButtonCallback(): void {
+	private configCoreGui(): void {
+		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Health, false);
+		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false);
+
 		const resetBindableEvent = new Instance("BindableEvent");
 		resetBindableEvent.Event.Connect(() => Events.ResetCharacter.fire());
 		const setupResetCallback = () => {
@@ -47,6 +47,9 @@ class CharacterController implements OnStart {
 	}
 
 	private setupControls(): void {
+		Players.LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson;
+		UserInputService.MouseIconEnabled = false;
+
 		UserInputService.JumpRequest.Connect(() => this.onJumpRequest());
 
 		ContextActionService.BindAction(
@@ -104,17 +107,20 @@ class CharacterController implements OnStart {
 		this.movementCharacter = this.components.addComponent<MovementCharacterComponent>(character);
 		this.weaponCharacter = this.components.addComponent<WeaponCharacterComponent>(character);
 
+		this.cameraController.camera.CameraSubject = humanoid;
+		this.cameraController.camera.CameraType = Enum.CameraType.Custom;
+
 		humanoid.HealthChanged.Connect((health) => {
 			if (health <= 0) humanoid.ChangeState(Enum.HumanoidStateType.Dead);
 		});
 		humanoid.Died.Connect(() => {
 			this.components.removeComponent<MovementCharacterComponent>(character);
 			this.components.removeComponent<WeaponCharacterComponent>(character);
+
+			this.cameraController.camera.CameraType = Enum.CameraType.Scriptable;
+
 			this.CharacterDied.Fire();
 		});
-
-		this.cameraController.camera.CameraSubject = humanoid;
-		this.cameraController.camera.CameraType = Enum.CameraType.Custom;
 
 		this.WeaponCharacterAdded.Fire(this.weaponCharacter);
 	}

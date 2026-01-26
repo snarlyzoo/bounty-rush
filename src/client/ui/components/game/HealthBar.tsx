@@ -1,8 +1,11 @@
 import React from "@rbxts/react";
+import { TextLabel } from "client/ui/components";
 
 interface HealthBarProps {
 	health: number;
 	maxHealth: number;
+	AnchorPoint?: Vector2;
+	Position?: UDim2;
 	Size?: UDim2;
 }
 
@@ -16,14 +19,14 @@ const getHealthColor = (percent: number): Color3 => {
 	}
 };
 
-const HealthBar = ({ health, maxHealth, Size }: HealthBarProps): React.Element => {
+const HealthBar = ({ health, maxHealth, AnchorPoint, Position, Size }: HealthBarProps): React.Element => {
 	return (
 		<frame
-			AnchorPoint={new Vector2(0, 1)}
+			AnchorPoint={AnchorPoint}
 			BackgroundColor3={new BrickColor("Dark stone grey").Color}
 			BorderSizePixel={0}
-			Position={UDim2.fromScale(0, 1)}
-			Size={Size ?? UDim2.fromScale(1, 1)}
+			Position={Position}
+			Size={Size}
 		>
 			<frame
 				AnchorPoint={new Vector2(0, 0.5)}
@@ -41,23 +44,14 @@ const HealthBar = ({ health, maxHealth, Size }: HealthBarProps): React.Element =
 				/>
 			</frame>
 
-			<textlabel
+			<TextLabel
 				AnchorPoint={new Vector2(0, 0.5)}
 				BackgroundTransparency={1}
 				Position={UDim2.fromScale(1.033, 0.5)}
 				Size={UDim2.fromScale(0.33, 1)}
-				Font={Enum.Font.Arcade}
 				Text={`${math.round(health)}`}
-				TextColor3={new Color3(1, 1, 1)}
-				TextScaled={true}
 				TextXAlignment={Enum.TextXAlignment.Left}
-			>
-				<uistroke
-					LineJoinMode={Enum.LineJoinMode.Miter}
-					StrokeSizingMode={Enum.StrokeSizingMode.ScaledSize}
-					Thickness={0.1}
-				/>
-			</textlabel>
+			/>
 		</frame>
 	);
 };

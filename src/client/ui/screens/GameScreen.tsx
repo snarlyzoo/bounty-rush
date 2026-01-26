@@ -1,15 +1,17 @@
 import React from "@rbxts/react";
-import CharacterStats from "client/ui/components/CharacterStats";
-import WeaponSlot from "client/ui/components/WeaponSlot";
-import useWeaponCharacter from "client/ui/hooks/useWeaponCharacter";
+import { WeaponCharacterComponent } from "client/components/characters";
+import { Crosshair, CharacterStats, WeaponSlot } from "client/ui/components/game";
 
-const GameScreen = (): React.Element => {
-	const weaponCharacter = useWeaponCharacter();
+interface GameScreenProps {
+	weaponCharacter: WeaponCharacterComponent;
+}
 
+const GameScreen = ({ weaponCharacter }: GameScreenProps): React.Element => {
 	return (
-		<screengui ResetOnSpawn={false}>
-			{weaponCharacter && <CharacterStats weaponCharacter={weaponCharacter} />}
-			{weaponCharacter && <WeaponSlot weaponCharacter={weaponCharacter} />}
+		<screengui IgnoreGuiInset={true} ResetOnSpawn={false}>
+			<Crosshair />
+			<CharacterStats weaponCharacter={weaponCharacter} />
+			<WeaponSlot weaponCharacter={weaponCharacter} />
 		</screengui>
 	);
 };

@@ -27,7 +27,13 @@ const CharacterStats = ({ weaponCharacter }: CharacterStatsProps): React.Element
 			<uiaspectratioconstraint AspectRatio={3} DominantAxis={Enum.DominantAxis.Height} />
 			<uipadding PaddingBottom={new UDim(0.1)} PaddingLeft={new UDim(0.033)} />
 
-			<HealthBar health={health} maxHealth={maxHealth} Size={UDim2.fromScale(1, 0.33)}></HealthBar>
+			<HealthBar
+				health={health}
+				maxHealth={maxHealth}
+				AnchorPoint={new Vector2(0, 1)}
+				Position={UDim2.fromScale(0, 1)}
+				Size={UDim2.fromScale(1, 0.33)}
+			></HealthBar>
 		</frame>
 	);
 };

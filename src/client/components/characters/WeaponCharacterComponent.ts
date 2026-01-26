@@ -46,13 +46,6 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 			this.unequip();
 			this.viewmodel?.destroy();
 		});
-
-		task.spawn(() => {
-			while (this.instance.Humanoid.Health > 0) {
-				this.instance.Humanoid.TakeDamage(1);
-				task.wait(0.1);
-			}
-		});
 	}
 
 	onRender(dt: number): void {
