@@ -2,6 +2,7 @@ import { Component, Components } from "@flamework/components";
 import { OnRender, OnStart } from "@flamework/core";
 import Object from "@rbxts/object-utils";
 import { Players, RunService } from "@rbxts/services";
+import Signal from "@rbxts/signal";
 import Viewmodel from "client/classes/Viewmodel";
 import { WeaponClientComponent } from "client/components/weapons";
 import CameraController from "client/controllers/CameraController";
@@ -17,6 +18,8 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		super();
 	}
 
+	readonly WeaponEquipped = this.janitor.Add(new Signal<(weapon: WeaponClientComponent) => void>());
+
 	public viewmodel: Viewmodel | undefined;
 	private viewmodelPromises: Array<{
 		resolve: (viewmodel: Viewmodel) => void;
@@ -27,7 +30,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 
 	private backpack: Backpack | undefined;
 
-	private weapons: Partial<Record<SlotType, WeaponClientComponent>> = {};
+	private weapons = new Map<SlotType, WeaponClientComponent>();
 	private currentWeapon: WeaponClientComponent | undefined;
 
 	onStart(): void {
@@ -36,7 +39,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		this.fetchDependencies();
 
 		Object.values(SlotType).forEach((slotType) => {
-			if (this.weapons[slotType] !== undefined) this.equip(slotType);
+			if (this.weapons.get(slotType) !== undefined) this.equip(slotType);
 		});
 
 		this.janitor.Add(() => {
@@ -61,7 +64,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 	}
 
 	equip(slotType: SlotType): void {
-		const weapon = this.weapons[slotType];
+		const weapon = this.weapons.get(slotType);
 		if (weapon === undefined) return;
 
 		if (weapon === this.currentWeapon) return;
@@ -82,6 +85,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 			}
 		});
 
+		this.WeaponEquipped.Fire(weapon);
 		Events.WeaponEquipped.fire(slotType);
 	}
 
@@ -102,7 +106,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		const weapon = this.currentWeapon;
 		this.unequip();
 
-		this.weapons[weapon.attributes.SlotType] = undefined;
+		this.removeWeapon(weapon.attributes.SlotType);
 
 		Events.DropWeapon(weapon.attributes.SlotType);
 	}
@@ -140,6 +144,20 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		this.viewmodelPromises = [];
 	}
 
+	private addWeapon(weapon: WeaponClientComponent): void {
+		const slotType = weapon.attributes.SlotType;
+		if (this.weapons.get(slotType) !== undefined) throw `More than one ${slotType} weapon found`;
+
+		this.weapons.set(slotType, weapon);
+	}
+
+	private removeWeapon(slotType: SlotType): void {
+		if (this.weapons.get(slotType) === undefined) return;
+
+		const weapon = this.weapons.get(slotType);
+		if (weapon) this.weapons.delete(slotType);
+	}
+
 	private fetchDependencies(): void {
 		try {
 			const backpack = Players.LocalPlayer.FindFirstChildOfClass("Backpack");
@@ -148,16 +166,9 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 
 			for (const child of backpack.GetChildren()) {
 				try {
-					const weapon = getSingleComponent(
-						this.components,
-						WeaponClientComponent,
-						child,
-						"WeaponClientComponent",
+					this.addWeapon(
+						getSingleComponent(this.components, WeaponClientComponent, child, "WeaponClientComponent"),
 					);
-					if (this.weapons[weapon.attributes.SlotType] !== undefined)
-						throw `More than one ${weapon.attributes.SlotType} weapon found`;
-
-					this.weapons[weapon.attributes.SlotType] = weapon;
 				} catch (err) {
 					warn(`Failed to add weapon from ${child.Name} in Backpack: ${err}`);
 				}

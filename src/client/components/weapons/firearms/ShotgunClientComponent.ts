@@ -24,6 +24,7 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 			const raycastResult = this.fireBullet(origin, spreadDirection, true);
 			pelletData.push([spreadDirection, raycastResult?.Instance, raycastResult?.Position]);
 		}
+		this.ammoCount--;
 
 		this.weaponVFXManager.renderFireEffects(this);
 
@@ -32,6 +33,7 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 
 		this.weaponCharacter?.instance.HumanoidRootPart.ApplyImpulse(direction.Unit.mul(-this.attributes.RecoilForce));
 
+		this.Fired.Fire();
 		Events.FireHitscanCluster.fire(origin, pelletData);
 	}
 }

@@ -101,9 +101,11 @@ class MovementCharacterComponent
 
 		this.janitor.Add(() => this.stateMachine?.destroy());
 
+		/**
 		this.instance.MovementCollider.Cylinder.Transparency = 0.5;
 		this.instance.MovementCollider.LowerSphere.Transparency = 0.5;
 		this.instance.MovementCollider.UpperSphere.Transparency = 0.5;
+		*/
 	}
 
 	onPhysics(dt: number): void {

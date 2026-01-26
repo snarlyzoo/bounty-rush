@@ -3,6 +3,7 @@ import { Controller, OnStart } from "@flamework/core";
 import { ContextActionService, Players, StarterGui, UserInputService } from "@rbxts/services";
 import Signal from "@rbxts/signal";
 import { MovementCharacterComponent, WeaponCharacterComponent } from "client/components/characters";
+import { FirearmClientComponent } from "client/components/weapons/firearms";
 import { Events } from "client/network";
 import { SlotType } from "shared/types/weapons";
 import CameraController from "./CameraController";
@@ -12,6 +13,7 @@ class CharacterController implements OnStart {
 	constructor(private components: Components, private cameraController: CameraController) {}
 
 	readonly WeaponCharacterAdded = new Signal<(weaponCharacter: WeaponCharacterComponent) => void>();
+	readonly CharacterDied = new Signal<() => void>();
 
 	private movementCharacter: MovementCharacterComponent | undefined;
 	private weaponCharacter: WeaponCharacterComponent | undefined;
@@ -22,9 +24,15 @@ class CharacterController implements OnStart {
 		player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
 		this.setResetButtonCallback();
+		StarterGui.SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false);
+
 		this.setupControls();
 
 		print("CharacterController started");
+	}
+
+	getWeaponCharacter(): WeaponCharacterComponent | undefined {
+		return this.weaponCharacter;
 	}
 
 	private setResetButtonCallback(): void {
@@ -76,6 +84,13 @@ class CharacterController implements OnStart {
 			false,
 			Enum.UserInputType.MouseButton1,
 		);
+
+		ContextActionService.BindAction(
+			"ReloadFirearm",
+			(...args) => this.onReloadFirearmAction(...args),
+			false,
+			Enum.KeyCode.R,
+		);
 	}
 
 	private onCharacterAdded(character: Model): void {
@@ -94,6 +109,7 @@ class CharacterController implements OnStart {
 		humanoid.Died.Connect(() => {
 			this.components.removeComponent<MovementCharacterComponent>(character);
 			this.components.removeComponent<WeaponCharacterComponent>(character);
+			this.CharacterDied.Fire();
 		});
 
 		this.cameraController.camera.CameraSubject = humanoid;
@@ -152,6 +168,14 @@ class CharacterController implements OnStart {
 		} else if (inputState === Enum.UserInputState.End) {
 			this.weaponCharacter?.getCurrentWeapon()?.activate(false);
 		}
+	}
+
+	private onReloadFirearmAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
+		if (inputState !== Enum.UserInputState.Begin) return;
+
+		const currentWeapon = this.weaponCharacter?.getCurrentWeapon();
+		if (currentWeapon === undefined || !(currentWeapon instanceof FirearmClientComponent)) return;
+		(currentWeapon as FirearmClientComponent).reload();
 	}
 }
 

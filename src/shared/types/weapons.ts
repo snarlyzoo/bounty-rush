@@ -33,15 +33,25 @@ export interface FirearmAttributes extends WeaponAttributes {
 	FireMode: FireMode;
 	RPM: number;
 	Damage: number;
+	MagazineSize: number;
+	ReloadTime: number;
 }
 
 export interface FirearmInstance extends WeaponInstance {
+	Animations: Folder & {
+		Character: Folder & FirearmAnimations;
+		Viewmodel: Folder & FirearmAnimations;
+	};
 	Handle: BasePart & {
 		Barrel: Attachment & {
 			Flash: ParticleEmitter;
 			Smoke: ParticleEmitter;
 		};
 	};
+}
+
+export interface FirearmAnimations extends WeaponAnimations {
+	Reload?: Animation;
 }
 
 export interface BurstFirearmAttributes extends FirearmAttributes {

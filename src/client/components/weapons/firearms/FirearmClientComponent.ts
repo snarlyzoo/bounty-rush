@@ -1,17 +1,27 @@
 import { Component } from "@flamework/components";
 import { Flamework } from "@flamework/core";
+import Signal from "@rbxts/signal";
 import { WeaponClientComponent } from "client/components/weapons";
 import CameraController from "client/controllers/CameraController";
 import CharacterController from "client/controllers/CharacterController";
 import WeaponVFXManager from "client/controllers/WeaponVFXManager";
-import { BurstFirearmAttributes, FirearmAttributes, FirearmInstance, FireMode } from "shared/types/weapons";
+import { Events } from "client/network";
+import {
+	FireMode,
+	FirearmAttributes,
+	FirearmInstance,
+	FirearmAnimations,
+	BurstFirearmAttributes,
+} from "shared/types/weapons";
+
+type FirearmAnimationTracks = Partial<Record<keyof FirearmAnimations, AnimationTrack>>;
 
 const isBurstFirearmAttributes = Flamework.createGuard<BurstFirearmAttributes>();
 
 @Component()
 abstract class FirearmClientComponent<
-	A extends FirearmAttributes,
-	I extends FirearmInstance,
+	A extends FirearmAttributes = FirearmAttributes,
+	I extends FirearmInstance = FirearmInstance,
 > extends WeaponClientComponent<A, I> {
 	constructor(
 		protected cameraController: CameraController,
@@ -21,10 +31,19 @@ abstract class FirearmClientComponent<
 		super(characterController);
 	}
 
+	readonly Fired = new Signal<() => void>();
+	readonly Reloaded = new Signal<() => void>();
+
+	override characterAnimationTracks: FirearmAnimationTracks = {};
+	override viewmodelAnimationTracks: FirearmAnimationTracks = {};
+
 	protected raycastParams = new RaycastParams();
+
+	protected ammoCount = 0;
 
 	private toFire = false;
 	private isFiring = false;
+	private isReloading = false;
 
 	private burstFirearmAttributes: BurstFirearmAttributes | undefined;
 
@@ -35,6 +54,8 @@ abstract class FirearmClientComponent<
 			this.raycastParams.FilterDescendantsInstances = [this.weaponCharacter.instance];
 			this.raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
 		}
+
+		this.ammoCount = this.attributes.MagazineSize;
 
 		if (this.attributes.FireMode === FireMode.Burst) {
 			const burstFirearmAttributes = {
@@ -54,11 +75,14 @@ abstract class FirearmClientComponent<
 		if (this.toFire && !this.isFiring) {
 			this.isFiring = true;
 
+			if (this.isReloading) this.isReloading = false;
+
 			task.spawn(() => {
-				while (this.toFire && this.equipped) {
+				while (this.toFire && this.equipped && this.ammoCount > 0) {
 					if (this.burstFirearmAttributes) {
 						for (let i = 0; i < this.burstFirearmAttributes.BurstCount; i++) {
 							this.fire();
+							if (this.ammoCount <= 0) break;
 							if (i < this.burstFirearmAttributes.BurstCount - 1)
 								task.wait(60 / this.burstFirearmAttributes.BurstRPM);
 						}
@@ -75,6 +99,30 @@ abstract class FirearmClientComponent<
 		}
 	}
 
+	reload(): void {
+		if (!this.equipped || this.isFiring || this.isReloading) return;
+		if (this.ammoCount >= this.attributes.MagazineSize) return;
+
+		this.isReloading = true;
+
+		this.characterAnimationTracks.Reload?.Play(0);
+		this.viewmodelAnimationTracks.Reload?.Play(0);
+
+		task.delay(this.attributes.ReloadTime, () => {
+			if (!this.isReloading) return;
+
+			this.ammoCount = this.attributes.MagazineSize;
+			this.isReloading = false;
+
+			this.Reloaded.Fire();
+			Events.ReloadFirearm(this.attributes.SlotType);
+		});
+	}
+
+	getAmmoCount(): number {
+		return this.ammoCount;
+	}
+
 	protected fire(): void {
 		const cameraCFrame = this.cameraController.camera.CFrame;
 
@@ -82,11 +130,14 @@ abstract class FirearmClientComponent<
 		const direction = cameraCFrame.LookVector;
 
 		this.fireBullet(origin, direction);
+		this.ammoCount--;
 
 		this.weaponVFXManager.renderFireEffects(this);
 
 		this.characterAnimationTracks.Fire?.Play(0);
 		this.viewmodelAnimationTracks.Fire?.Play(0);
+
+		this.Fired.Fire();
 	}
 
 	protected abstract fireBullet(origin: Vector3, direction: Vector3): RaycastResult | undefined;
