@@ -24,12 +24,37 @@ const AmmoCounter = ({
 	TextYAlignment,
 }: AmmoCounterProps): React.Element => {
 	const [ammoCount, setAmmoCount] = useState<number>(0);
+	const [isReloading, setIsReloading] = useState<boolean>(false);
+	const [reloadTime, setReloadTime] = useState<number>(0);
+	const [dotCount, setDotCount] = useState<number>(0);
 
 	useEffect(() => {
 		setAmmoCount(firearm.attributes.AmmoCount);
-		const connection = firearm.onAttributeChanged("AmmoCount", (newValue) => setAmmoCount(newValue));
-		return () => connection.Disconnect();
+		setReloadTime(firearm.attributes.ReloadTime);
+		const connections = [
+			firearm.onAttributeChanged("AmmoCount", (newValue) => setAmmoCount(newValue)),
+			firearm.IsReloadingChanged.Connect((isReloading) => {
+				setIsReloading(isReloading);
+				if (isReloading) setDotCount(0);
+			}),
+		];
+		return () => connections.forEach((connection) => connection.Disconnect());
 	}, [firearm]);
+
+	useEffect(() => {
+		if (!isReloading) return;
+
+		let cancelled = false;
+		task.spawn(() => {
+			while (isReloading && !cancelled) {
+				setDotCount((prev) => prev + 1);
+				task.wait(reloadTime / 3);
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [isReloading, reloadTime]);
 
 	return (
 		<TextLabel
@@ -38,7 +63,7 @@ const AmmoCounter = ({
 			BackgroundTransparency={BackgroundTransparency}
 			Position={Position}
 			Size={Size}
-			Text={`${ammoCount}/${firearm.attributes.MagazineSize}`}
+			Text={isReloading ? ".".rep(dotCount) : `${ammoCount}/${firearm.attributes.MagazineSize}`}
 			TextXAlignment={TextXAlignment}
 			TextYAlignment={TextYAlignment}
 		/>

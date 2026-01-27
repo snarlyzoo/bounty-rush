@@ -31,6 +31,8 @@ abstract class FirearmClientComponent<
 		super(characterController);
 	}
 
+	readonly IsReloadingChanged = new Signal<(isReloading: boolean) => void>();
+
 	override characterAnimationTracks: FirearmAnimationTracks = {};
 	override viewmodelAnimationTracks: FirearmAnimationTracks = {};
 
@@ -68,7 +70,10 @@ abstract class FirearmClientComponent<
 		if (this.toFire && !this.isFiring) {
 			this.isFiring = true;
 
-			if (this.isReloading) this.isReloading = false;
+			if (this.isReloading) {
+				this.isReloading = false;
+				this.IsReloadingChanged.Fire(false);
+			}
 
 			task.spawn(() => {
 				while (this.toFire && this.equipped && this.attributes.AmmoCount > 0) {
@@ -97,6 +102,7 @@ abstract class FirearmClientComponent<
 		if (this.attributes.AmmoCount >= this.attributes.MagazineSize) return;
 
 		this.isReloading = true;
+		this.IsReloadingChanged.Fire(true);
 
 		this.characterAnimationTracks.Reload?.Play(0);
 		this.viewmodelAnimationTracks.Reload?.Play(0);
@@ -106,9 +112,14 @@ abstract class FirearmClientComponent<
 
 			this.attributes.AmmoCount = this.attributes.MagazineSize;
 			this.isReloading = false;
+			this.IsReloadingChanged.Fire(false);
 
 			Events.ReloadFirearm();
 		});
+	}
+
+	getIsReloading(): boolean {
+		return this.isReloading;
 	}
 
 	protected fire(): void {

@@ -14,7 +14,6 @@ const DeathScreen = (): React.Element => {
 				task.wait(1);
 			}
 		});
-
 		return () => {
 			cancelled = true;
 		};

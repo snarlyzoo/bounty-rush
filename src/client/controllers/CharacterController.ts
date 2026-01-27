@@ -48,7 +48,6 @@ class CharacterController implements OnStart {
 
 	private setupControls(): void {
 		Players.LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson;
-		UserInputService.MouseIconEnabled = false;
 
 		UserInputService.JumpRequest.Connect(() => this.onJumpRequest());
 
@@ -107,6 +106,9 @@ class CharacterController implements OnStart {
 		this.movementCharacter = this.components.addComponent<MovementCharacterComponent>(character);
 		this.weaponCharacter = this.components.addComponent<WeaponCharacterComponent>(character);
 
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter;
+		UserInputService.MouseIconEnabled = false;
+
 		this.cameraController.camera.CameraSubject = humanoid;
 		this.cameraController.camera.CameraType = Enum.CameraType.Custom;
 
@@ -116,6 +118,9 @@ class CharacterController implements OnStart {
 		humanoid.Died.Connect(() => {
 			this.components.removeComponent<MovementCharacterComponent>(character);
 			this.components.removeComponent<WeaponCharacterComponent>(character);
+
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
+			UserInputService.MouseIconEnabled = true;
 
 			this.cameraController.camera.CameraType = Enum.CameraType.Scriptable;
 
