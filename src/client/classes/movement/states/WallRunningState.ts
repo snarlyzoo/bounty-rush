@@ -6,46 +6,43 @@ import MovementState from "./MovementState";
 class WallRunningState extends MovementState {
 	readonly stateType = MovementStateType.WallRunning;
 
-	private wallSide: WallDirection = WallDirection.Left;
+	private wallDirection = WallDirection.Left;
 
 	enter() {
-		if (this.context.isBelowSpeed(Speeds.WALKING)) return MovementStateType.Freefall;
-
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
 		this.context.controllerManager.ActiveController = this.context.groundController;
-		this.context.controllerManager.MovingDirection = Vector3.zero;
-
-		this.context.controllerManager.BaseMoveSpeed = Speeds.WALL_RUNNING;
+		this.context.controllerManager.BaseMoveSpeed = Speeds.RUNNING;
 		this.context.controllerManager.GroundSensor = this.context.wallSensor;
+		this.context.controllerManager.MovingDirection = Vector3.zero;
 
 		this.context.groundController.GroundOffset = WallRunning.GROUND_OFFSET;
 
 		const normal = this.context.wallSensor.HitNormal;
-		this.wallSide = this.context.getWallSide(normal);
+		this.wallDirection = this.context.getWallDirection(normal);
 
 		const velocity = this.context.getHorizontalVelocity();
 		const parallelVelocity = velocity.sub(normal.mul(velocity.Dot(normal)));
 		this.context.rootPart.AssemblyLinearVelocity = parallelVelocity.Unit.mul(velocity.Magnitude);
 
-		this.context.tiltCameraForWallRun(this.wallSide);
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
+
+		this.context.tiltCameraForWallRun(this.wallDirection);
 
 		return undefined;
 	}
 
-	update(dt: number) {
+	update(deltaTime: number) {
 		if (this.context.performGroundCheck()) return MovementStateType.Landed;
 
-		const raycastResult = this.context.performWallCheck(this.wallSide);
+		const raycastResult = this.context.performWallCheck(this.wallDirection);
 		if (raycastResult) {
 			const velocity = this.context.getHorizontalVelocity();
-			if (velocity.Magnitude > Speeds.WALL_RUNNING) {
+			if (velocity.Magnitude > Speeds.RUNNING) {
 				const friction = raycastResult.Instance.CurrentPhysicalProperties.Friction;
 				this.context.rootPart.ApplyImpulse(
-					velocity.Unit.mul(-friction * WallRunning.DEACCELERATION * this.context.mass * dt),
+					velocity.Unit.mul(-friction * WallRunning.DEACCELERATION * this.context.mass * deltaTime),
 				);
 			}
-
-			this.context.rootPart.ApplyImpulse(Vector3.yAxis.mul(Workspace.Gravity * this.context.mass * dt));
+			this.context.rootPart.ApplyImpulse(Vector3.yAxis.mul(Workspace.Gravity * this.context.mass * deltaTime));
 
 			return undefined;
 		}

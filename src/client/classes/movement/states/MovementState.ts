@@ -7,9 +7,9 @@ abstract class MovementState {
 
 	abstract enter(prevStateType: MovementStateType): MovementStateType | undefined;
 
-	abstract update(dt: number): MovementStateType | undefined;
+	abstract update(deltaTime: number): MovementStateType | undefined;
 
-	exit(nextStateType?: MovementStateType): boolean {
+	exit(nextStateType: MovementStateType): boolean {
 		return true;
 	}
 }

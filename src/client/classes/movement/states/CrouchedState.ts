@@ -9,15 +9,19 @@ class CrouchedState extends MovementState {
 		if (!this.context.groundSensor.SensedPart) return MovementStateType.CrouchFall;
 
 		if (this.context.getToCrouch() && this.context.isAtSpeed(Speeds.RUNNING)) {
-			this.applySlidingImpulse(this.context.rootPart);
+			const normal = this.context.groundSensor.HitNormal;
+			const forward = this.context.character.GetPivot().LookVector;
+			const slideDirection = forward.sub(normal.mul(forward.Dot(normal))).Unit;
+			this.context.rootPart.ApplyImpulse(slideDirection.mul(Sliding.IMPULSE * this.context.mass));
 			return MovementStateType.Sliding;
 		}
 		if (this.context.isOnSteepSlope()) return MovementStateType.Sliding;
 
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
 		this.context.controllerManager.BaseMoveSpeed = Speeds.CROUCHED;
 
 		if (prevStateType !== MovementStateType.Landed) this.context.configCollisionPartForState(this.stateType);
+
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
 
 		return undefined;
 	}
@@ -39,13 +43,6 @@ class CrouchedState extends MovementState {
 		this.context.configCollisionPartForState();
 
 		return true;
-	}
-
-	private applySlidingImpulse(rootPart: BasePart) {
-		const normal = this.context.groundSensor.HitNormal;
-		const forward = this.context.character.GetPivot().LookVector;
-		const slideDir = forward.sub(normal.mul(forward.Dot(normal)));
-		rootPart.ApplyImpulse(slideDir.mul(Sliding.IMPULSE * this.context.mass));
 	}
 }
 

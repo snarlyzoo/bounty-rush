@@ -7,14 +7,14 @@ class CrouchFallState extends MovementState {
 	readonly stateType = MovementStateType.CrouchFall;
 
 	enter() {
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Freefall);
 		this.context.controllerManager.ActiveController = this.context.airController;
 		this.context.controllerManager.MovingDirection = Vector3.zero;
 
-		this.context.groundSensor.SensedPart = undefined;
 		this.context.groundController.GroundOffset = HIP_HEIGHT - Crouching.OFFSET;
 
 		this.context.configCollisionPartForState(this.stateType);
+
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Freefall);
 
 		return undefined;
 	}
@@ -22,16 +22,12 @@ class CrouchFallState extends MovementState {
 	update() {
 		this.context.applyAirControlImpulse(this.context.humanoid.MoveDirection);
 
-		if (this.context.hasCompletedJump() && this.context.performGroundCheck()) {
-			return MovementStateType.Landed;
-		}
+		if (this.context.hasCompletedJump() && this.context.performGroundCheck()) return MovementStateType.Landed;
 		if (!this.context.getToCrouch()) return MovementStateType.Freefall;
 		return undefined;
 	}
 
-	override exit(nextStateType?: MovementStateType) {
-		if (!this.context.hasCompletedJump() || !this.context.groundSensor.SensedPart) return false;
-
+	override exit(nextStateType: MovementStateType) {
 		if (nextStateType === MovementStateType.Landed) {
 			this.beginSettleMonitoring();
 		} else {
@@ -52,8 +48,6 @@ class CrouchFallState extends MovementState {
 			const velocityY = this.context.rootPart.AssemblyLinearVelocity.Y;
 			const elapsed = os.clock() - startTime;
 
-			// Only reset if minimum time has passed AND (velocity is settled OR max time reached)
-			// MIN_SETTLE_TIME ensures the GroundController has time to move the collision part upward after landing, even if velocity is already zero
 			const minTimeReached = elapsed >= Crouching.FALL_MIN_SETTLE_TIME;
 			const velocitySettled = math.abs(velocityY) <= Crouching.FALL_SETTLE_THRESHOLD;
 			const maxTimeReached = elapsed >= Crouching.FALL_MAX_SETTLE_TIME;

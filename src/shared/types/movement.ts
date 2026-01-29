@@ -30,32 +30,34 @@ export interface MovementStateContext {
 
 	readonly mass: number;
 
-	applyAirControlImpulse: (direction: Vector3) => void;
+	applyAirControlImpulse: (moveDirection: Vector3) => void;
 
 	performGroundCheck: () => RaycastResult | undefined;
 	performCeilingCheck: (distance?: number) => RaycastResult | undefined;
-	performWallCheck: (direction: WallDirection) => RaycastResult | undefined;
+	performWallCheck: (wallDirection: WallDirection) => RaycastResult | undefined;
 
 	configCollisionPartForState: (stateType?: MovementStateType, isCrouchFallLand?: boolean) => void;
-	tiltCameraForWallRun: (direction?: WallDirection) => void;
+	tiltCameraForWallRun: (wallDirection?: WallDirection) => void;
+
+	updateLastJumpTick: () => void;
+	updateLastSlideTick: () => void;
 
 	isAtSpeed: (speed: number) => boolean;
 	isBelowSpeed: (speed: number) => boolean;
 
 	hasCompletedJump: () => boolean;
+	hasCompletedSlide: () => boolean;
 	isOnSteepSlope: () => boolean;
 
-	getWallSide: (normal: Vector3) => WallDirection;
+	getMovementStateType: () => MovementStateType;
 
 	getHorizontalVelocity: () => Vector3;
 	getMaxTrackedVelocity: () => Vector3;
 
-	getMovementStateType: () => MovementStateType;
+	getWallDirection: (normal: Vector3) => WallDirection;
 
 	getToSprint: () => boolean;
 	getToCrouch: () => boolean;
-
-	setLastJumpTick: (value: number) => void;
 }
 
 export interface MovementColliderInstance extends Model {

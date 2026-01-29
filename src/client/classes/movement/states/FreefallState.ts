@@ -1,3 +1,4 @@
+import { Speeds } from "shared/constants/movement";
 import { MovementStateType, WallDirection } from "shared/types/movement";
 import MovementState from "./MovementState";
 
@@ -5,11 +6,10 @@ class FreefallState extends MovementState {
 	readonly stateType = MovementStateType.Freefall;
 
 	enter() {
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Freefall);
 		this.context.controllerManager.ActiveController = this.context.airController;
 		this.context.controllerManager.MovingDirection = Vector3.zero;
 
-		this.context.groundSensor.SensedPart = undefined;
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Freefall);
 
 		return undefined;
 	}
@@ -24,17 +24,12 @@ class FreefallState extends MovementState {
 		if (
 			inputVector.Z < -0.5 &&
 			math.abs(inputVector.X) > 0.5 &&
-			this.context.performWallCheck(inputVector.X < 0 ? WallDirection.Left : WallDirection.Right)
+			this.context.performWallCheck(inputVector.X < 0 ? WallDirection.Left : WallDirection.Right) &&
+			this.context.isAtSpeed(Speeds.RUNNING)
 		)
 			return MovementStateType.WallRunning;
-		return undefined;
-	}
 
-	override exit(nextStateType?: MovementStateType) {
-		if (nextStateType === MovementStateType.Crouched) return true;
-		if (nextStateType === MovementStateType.WallRunning) return true;
-		if (!this.context.hasCompletedJump() || !this.context.groundSensor.SensedPart) return false;
-		return true;
+		return undefined;
 	}
 }
 

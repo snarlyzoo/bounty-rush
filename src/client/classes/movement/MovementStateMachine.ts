@@ -1,20 +1,23 @@
+import { StateMachineConfig } from "shared/constants/movement";
 import { MovementStateContext, MovementStateType } from "shared/types/movement";
 import {
 	CrouchedState,
 	CrouchFallState,
-	MovementState,
 	FreefallState,
 	JumpingState,
 	LandedState,
+	MovementState,
 	NoneState,
 	RunningState,
 	SlidingState,
 	WalkingState,
 	WallRunningState,
 } from "./states";
-import { StateMachineConfig } from "shared/constants/movement";
+import Signal from "@rbxts/signal";
 
 class MovementStateMachine {
+	readonly StateChanged = new Signal<(stateType: MovementStateType) => void>();
+
 	private readonly states: Record<MovementStateType, MovementState>;
 
 	private currentState: MovementState;
@@ -33,38 +36,37 @@ class MovementStateMachine {
 			[MovementStateType.WallRunning]: new WallRunningState(context),
 		};
 
-		this.currentState = this.states[MovementStateType.Freefall];
-		this.currentState.enter(MovementStateType.Freefall);
+		this.currentState = this.states[MovementStateType.None];
+		task.defer(() => this.changeState(MovementStateType.Freefall));
 	}
 
-	update(dt: number): void {
-		const newStateType = this.currentState.update(dt);
-		if (newStateType !== undefined) this.changeState(newStateType);
+	update(deltaTime: number): void {
+		const stateType = this.currentState.update(deltaTime);
+		if (stateType) this.changeState(stateType);
 	}
 
-	changeState(stateType: MovementStateType, depth = 0): void {
-		if (this.currentState.stateType === stateType) return;
+	changeState(stateType: MovementStateType, depth = 0): boolean {
+		if (stateType === this.currentState.stateType) return false;
 
-		if (depth === 0 && !this.currentState.exit(stateType)) return;
+		if (depth === 0 && !this.currentState.exit(stateType)) return false;
 
 		if (depth > StateMachineConfig.STATE_CHANGE_WARNING_DEPTH) {
-			warn(`State change depth exceeded ${StateMachineConfig.STATE_CHANGE_WARNING_DEPTH}`);
+			warn(`State change depth exceeded warning depth: ${depth}`);
 		}
 		if (depth > StateMachineConfig.MAX_STATE_CHANGE_DEPTH) {
-			warn("Max state change depth exceeded");
-			return;
+			warn(`Max state change depth exceeded: ${depth}`);
+			return false;
 		}
 
 		const state = this.states[stateType];
 		const newStateType = state.enter(this.currentState.stateType);
-		if (newStateType !== undefined) {
-			this.changeState(newStateType, depth + 1);
-			return;
-		}
+		if (newStateType) return this.changeState(newStateType, depth + 1);
 
 		this.currentState = state;
 
-		print(`MovementStateType changed to ${stateType}`);
+		this.StateChanged.Fire(state.stateType);
+
+		return true;
 	}
 
 	getMovementStateType(): MovementStateType {
@@ -72,7 +74,7 @@ class MovementStateMachine {
 	}
 
 	destroy(): void {
-		this.currentState.exit();
+		this.currentState.exit(MovementStateType.None);
 	}
 }
 

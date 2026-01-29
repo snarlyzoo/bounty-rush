@@ -5,7 +5,7 @@ import MovementState from "./MovementState";
 class LandedState extends MovementState {
 	readonly stateType = MovementStateType.Landed;
 
-	private prevStateType?: MovementStateType;
+	private prevStateType = MovementStateType.None;
 
 	enter(prevStateType: MovementStateType) {
 		if (this.context.groundSensor.SensedPart?.HasTag("Trampoline")) {
@@ -14,10 +14,11 @@ class LandedState extends MovementState {
 			return MovementStateType.Freefall;
 		}
 
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Landed);
 		this.context.controllerManager.ActiveController = this.context.groundController;
 
 		this.context.groundController.Friction = 0;
+
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Landed);
 
 		this.prevStateType = prevStateType;
 

@@ -8,14 +8,14 @@ class WalkingState extends MovementState {
 	enter() {
 		if (this.checkSprintCondition()) return MovementStateType.Running;
 
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
-
 		this.context.controllerManager.BaseMoveSpeed = Speeds.WALKING;
+
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
 
 		return undefined;
 	}
 
-	override update() {
+	update() {
 		this.context.controllerManager.MovingDirection = this.context.humanoid.MoveDirection;
 
 		if (this.context.performGroundCheck()) {

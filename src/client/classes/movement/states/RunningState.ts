@@ -6,9 +6,9 @@ class RunningState extends MovementState {
 	readonly stateType = MovementStateType.Running;
 
 	enter() {
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
-
 		this.context.controllerManager.BaseMoveSpeed = Speeds.RUNNING;
+
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
 
 		return undefined;
 	}

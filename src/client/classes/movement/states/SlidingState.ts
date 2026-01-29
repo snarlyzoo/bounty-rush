@@ -5,24 +5,23 @@ import MovementState from "./MovementState";
 class SlidingState extends MovementState {
 	readonly stateType = MovementStateType.Sliding;
 
-	private lastSlideTick = os.clock();
-
 	enter(prevStateType: MovementStateType) {
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
-
 		this.context.controllerManager.MovingDirection = Vector3.zero;
+
 		this.context.groundController.Friction = Sliding.FRICTION;
 
 		if (prevStateType !== MovementStateType.Landed) this.context.configCollisionPartForState(this.stateType);
 
-		this.lastSlideTick = os.clock();
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Running);
+
+		this.context.updateLastSlideTick();
 
 		return undefined;
 	}
 
-	override update(dt: number) {
+	update() {
 		if (this.context.performGroundCheck()) {
-			if (!this.context.isOnSteepSlope() && this.context.isBelowSpeed(Speeds.CROUCHED))
+			if (!this.context.isOnSteepSlope() && this.context.isBelowSpeed(Speeds.WALKING))
 				return MovementStateType.Crouched;
 			return undefined;
 		}
@@ -30,9 +29,10 @@ class SlidingState extends MovementState {
 	}
 
 	override exit() {
-		if (os.clock() - this.lastSlideTick < Sliding.MIN_TIME) return false;
+		if (!this.context.hasCompletedSlide()) return false;
 
 		this.context.groundController.Friction = Physics.DEFAULT_FRICTION;
+
 		this.context.configCollisionPartForState();
 
 		return true;

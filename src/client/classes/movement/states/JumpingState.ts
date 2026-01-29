@@ -6,8 +6,6 @@ class JumpingState extends MovementState {
 	readonly stateType = MovementStateType.Jumping;
 
 	enter(prevStateType: MovementStateType) {
-		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Jumping);
-
 		const groundSensor =
 			prevStateType === MovementStateType.WallRunning ? this.context.wallSensor : this.context.groundSensor;
 		const floor = groundSensor.SensedPart;
@@ -28,13 +26,16 @@ class JumpingState extends MovementState {
 		const jumpDir = normal.Lerp(Vector3.yAxis, jumpUpwardBlend).Unit;
 		const jumpForce = jumpImpulse * this.context.mass;
 
-		// Only apply jump impulse if there's no ceiling immediately above
 		if (!this.context.performCeilingCheck()) this.context.rootPart.ApplyImpulse(jumpDir.mul(jumpForce));
 
-		if (floor) floor.ApplyImpulseAtPosition(jumpDir.mul(-jumpForce), groundSensor.HitFrame.Position);
-		groundSensor.SensedPart = undefined;
+		if (floor) {
+			floor.ApplyImpulseAtPosition(jumpDir.mul(-jumpForce), groundSensor.HitFrame.Position);
+			groundSensor.SensedPart = undefined;
+		}
 
-		this.context.setLastJumpTick(os.clock());
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Jumping);
+
+		this.context.updateLastJumpTick();
 
 		return undefined;
 	}

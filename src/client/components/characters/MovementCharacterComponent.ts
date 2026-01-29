@@ -43,6 +43,7 @@ class MovementCharacterComponent
 	private cameraTiltZ = new Instance("NumberValue");
 
 	private lastJumpTick = 0;
+	private lastSlideTick = 0;
 
 	private maxTrackedVelocity = new Vector3();
 	private lastVelocityTrackTick = 0;
@@ -68,36 +69,39 @@ class MovementCharacterComponent
 
 			performGroundCheck: () => this.performGroundCheck(),
 			performCeilingCheck: (distance) => this.performCeilingCheck(distance),
-			performWallCheck: (direction) => this.performWallCheck(direction),
+			performWallCheck: (wallDirection) => this.performWallCheck(wallDirection),
 
 			configCollisionPartForState: (stateType, isCrouchFallLand) =>
 				this.configCollisionPartForState(stateType, isCrouchFallLand),
 			tiltCameraForWallRun: (direction) => this.tiltCameraForWallRun(direction),
 
+			updateLastJumpTick: () => (this.lastJumpTick = os.clock()),
+			updateLastSlideTick: () => (this.lastSlideTick = os.clock()),
+
 			isAtSpeed: (speed) => this.isAtSpeed(speed),
 			isBelowSpeed: (speed) => this.isBelowSpeed(speed),
 
 			hasCompletedJump: () => this.hasCompletedJump(),
+			hasCompletedSlide: () => this.hasCompletedSlide(),
 			isOnSteepSlope: () => this.isOnSteepSlope(),
 
-			getWallSide: (normal) => this.getWallSide(normal),
+			getMovementStateType: () => this.getMovementStateType(),
 
 			getHorizontalVelocity: () => this.getHorizontalVelocity(),
 			getMaxTrackedVelocity: () => this.maxTrackedVelocity,
 
-			getMovementStateType: () => this.getMovementStateType(),
+			getWallDirection: (normal) => this.getWallDirection(normal),
 
 			getToSprint: () => this.toSprint,
 			getToCrouch: () => this.toCrouch,
-
-			setLastJumpTick: (value) => (this.lastJumpTick = value),
 		});
 
 		this.raycastParams.FilterDescendantsInstances = [this.instance];
 		this.raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
 
-		this.instance.Head.CanCollide = false;
 		this.instance.Torso.CanCollide = false;
+
+		this.stateMachine.StateChanged.Connect((stateType) => print(`MovementStateType changed to ${stateType}`));
 
 		this.janitor.Add(() => this.stateMachine?.destroy());
 
@@ -189,6 +193,8 @@ class MovementCharacterComponent
 			this.instance.HumanoidRootPart.GroundSensor.HitFrame = new CFrame(raycastResult.Position);
 			this.instance.HumanoidRootPart.GroundSensor.HitNormal = raycastResult.Normal;
 			this.instance.HumanoidRootPart.GroundSensor.SensedPart = raycastResult.Instance;
+		} else {
+			this.instance.HumanoidRootPart.GroundSensor.SensedPart = undefined;
 		}
 		return raycastResult;
 	}
@@ -202,11 +208,11 @@ class MovementCharacterComponent
 		return Workspace.Spherecast(position, radius, direction, this.raycastParams);
 	}
 
-	private performWallCheck(direction: WallDirection): RaycastResult | undefined {
+	private performWallCheck(wallDirection: WallDirection): RaycastResult | undefined {
 		const rootCFrame = this.instance.GetPivot();
 
 		const origin = rootCFrame.Position;
-		const rayDir = rootCFrame.RightVector.mul(direction === WallDirection.Left ? -1 : 1).mul(
+		const rayDir = rootCFrame.RightVector.mul(wallDirection === WallDirection.Left ? -1 : 1).mul(
 			WallRunning.GROUND_OFFSET + Detection.WALL_SEARCH_DISTANCE,
 		);
 		const raycastResult = Workspace.Raycast(origin, rayDir, this.raycastParams);
@@ -225,20 +231,16 @@ class MovementCharacterComponent
 	private configCollisionPartForState(stateType?: MovementStateType, isCrouchFallLand = false): void {
 		switch (stateType) {
 			case MovementStateType.Crouched: {
-				this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
-					new Vector3(Crouching.OFFSET, 0, 0),
-				);
 				if (isCrouchFallLand) {
-					TweenService.Create(
-						this.instance.MovementCollider.LowerSphere.ColliderWeld,
-						new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
-						{ C1: new CFrame() },
-					).Play();
+					this.tweenColliderWeld(new CFrame());
 				} else {
+					this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
+						new Vector3(Crouching.OFFSET, 0, 0),
+					);
+					this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Crouching.OFFSET / 2, 0, 0);
+					this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Crouching.OFFSET, 0);
 					this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame();
 				}
-				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Crouching.OFFSET / 2, 0, 0);
-				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Crouching.OFFSET, 0);
 
 				this.tweenCameraOffset(new Vector3(0, -Crouching.OFFSET, 0));
 
@@ -248,9 +250,9 @@ class MovementCharacterComponent
 				this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
 					new Vector3(Crouching.OFFSET, 0, 0),
 				);
-				this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame(0, -Crouching.OFFSET, 0);
 				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Crouching.OFFSET / 2, 0, 0);
 				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Crouching.OFFSET, 0);
+				this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame(0, -Crouching.OFFSET, 0);
 
 				this.tweenCameraOffset(new Vector3(0, Crouching.OFFSET, 0));
 
@@ -260,17 +262,13 @@ class MovementCharacterComponent
 				this.instance.MovementCollider.Cylinder.Size = MovementColliderConfig.Cylinder.SIZE.sub(
 					new Vector3(Sliding.OFFSET, 0, 0),
 				);
+				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Sliding.OFFSET / 2, 0, 0);
+				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Sliding.OFFSET, 0);
 				if (isCrouchFallLand) {
-					TweenService.Create(
-						this.instance.MovementCollider.LowerSphere.ColliderWeld,
-						new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
-						{ C1: new CFrame() },
-					).Play();
+					this.tweenColliderWeld(new CFrame());
 				} else {
 					this.instance.MovementCollider.LowerSphere.ColliderWeld.C1 = new CFrame();
 				}
-				this.instance.MovementCollider.LowerSphere.CylinderWeld.C1 = new CFrame(Sliding.OFFSET / 2, 0, 0);
-				this.instance.MovementCollider.LowerSphere.UpperSphereWeld.C1 = new CFrame(0, Sliding.OFFSET, 0);
 
 				this.tweenCameraOffset(new Vector3(0, -Sliding.OFFSET, 0));
 
@@ -283,11 +281,6 @@ class MovementCharacterComponent
 					{ Size: MovementColliderConfig.Cylinder.SIZE },
 				).Play();
 				TweenService.Create(
-					this.instance.MovementCollider.LowerSphere.ColliderWeld,
-					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
-					{ C1: new CFrame() },
-				).Play();
-				TweenService.Create(
 					this.instance.MovementCollider.LowerSphere.CylinderWeld,
 					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 					{ C1: new CFrame() },
@@ -297,6 +290,7 @@ class MovementCharacterComponent
 					new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
 					{ C1: new CFrame() },
 				).Play();
+				this.tweenColliderWeld(new CFrame());
 
 				this.tweenCameraOffset(Vector3.zero);
 
@@ -311,6 +305,14 @@ class MovementCharacterComponent
 			Events.UpdateCharacterTilt.fire(angle);
 			this.prevTiltAngle = angle;
 		}
+	}
+
+	private tweenColliderWeld(c1: CFrame): void {
+		TweenService.Create(
+			this.instance.MovementCollider.LowerSphere.ColliderWeld,
+			new TweenInfo(MovementColliderConfig.COLLIDER_TWEEN_TIME),
+			{ C1: c1 },
+		).Play();
 	}
 
 	private tweenCameraOffset(offset: Vector3): void {
@@ -343,7 +345,11 @@ class MovementCharacterComponent
 		return os.clock() - this.lastJumpTick >= Jumping.MIN_TIME;
 	}
 
-	private getWallSide(normal: Vector3): WallDirection {
+	private hasCompletedSlide(): boolean {
+		return os.clock() - this.lastSlideTick >= Sliding.MIN_TIME;
+	}
+
+	private getWallDirection(normal: Vector3): WallDirection {
 		return normal.Dot(this.instance.GetPivot().RightVector) > 0 ? WallDirection.Left : WallDirection.Right;
 	}
 
