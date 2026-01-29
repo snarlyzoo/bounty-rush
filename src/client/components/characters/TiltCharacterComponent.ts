@@ -16,7 +16,7 @@ class TiltCharacterComponent extends BaseComponent<{}, R6CharacterInstance> {
 	private lastAngle = 0;
 
 	update(angle?: number): void {
-		if (angle !== undefined && angle === this.lastAngle) return;
+		if (angle && angle === this.lastAngle) return;
 
 		if (
 			this.cameraController.camera.CFrame.Position.sub(this.instance.GetPivot().Position).Magnitude >
@@ -31,13 +31,13 @@ class TiltCharacterComponent extends BaseComponent<{}, R6CharacterInstance> {
 		}).Play();
 
 		const toolJoint = this.instance.Torso.FindFirstChild("ToolJoint");
-		if (toolJoint !== undefined && toolJoint.IsA("Motor6D")) {
+		if (toolJoint && toolJoint.IsA("Motor6D")) {
 			const tool = toolJoint.Part1?.Parent;
 
 			let leftShoulderC0 = TiltCharacters.R6_JOINT_CFRAMES["Left Shoulder"];
 			let rightShoulderC0 = TiltCharacters.R6_JOINT_CFRAMES["Right Shoulder"];
 			let toolJointC0;
-			if (tool !== undefined) {
+			if (tool) {
 				if (tool.GetAttribute("TwoHanded") === true)
 					leftShoulderC0 = leftShoulderC0.mul(CFrame.Angles(0, 0, -target));
 				rightShoulderC0 = rightShoulderC0.mul(CFrame.Angles(0, 0, target));

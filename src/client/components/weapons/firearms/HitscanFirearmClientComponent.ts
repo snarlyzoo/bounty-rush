@@ -11,7 +11,7 @@ abstract class HitscanFirearmClientComponent<
 	override fireBullet(origin: Vector3, direction: Vector3, cluster = false): RaycastResult | undefined {
 		const velocity = direction.Unit.mul(this.attributes.HitscanRange);
 		const raycastResult = Workspace.Raycast(origin, velocity, this.raycastParams);
-		if (!cluster && raycastResult !== undefined) this.onImpact(raycastResult);
+		if (!cluster && raycastResult) this.onImpact(raycastResult);
 
 		const prefab = this.instance.BeamPrefab.Value;
 		if (prefab && prefab.IsA("Beam")) {

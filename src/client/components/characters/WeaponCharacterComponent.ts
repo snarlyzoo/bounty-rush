@@ -39,7 +39,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 		this.fetchDependencies();
 
 		Object.values(SlotType).forEach((slotType) => {
-			if (this.weapons.get(slotType) !== undefined) this.equip(slotType);
+			if (this.weapons.get(slotType)) this.equip(slotType);
 		});
 
 		this.janitor.Add(() => {
@@ -65,7 +65,7 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 
 	equip(slotType: SlotType): void {
 		const weapon = this.weapons.get(slotType);
-		if (weapon === undefined) return;
+		if (!weapon) return;
 
 		if (weapon === this.currentWeapon) return;
 		this.unequip();
@@ -146,13 +146,13 @@ class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterIn
 
 	private addWeapon(weapon: WeaponClientComponent): void {
 		const slotType = weapon.attributes.SlotType;
-		if (this.weapons.get(slotType) !== undefined) throw `More than one ${slotType} weapon found`;
+		if (this.weapons.get(slotType)) throw `More than one ${slotType} weapon found`;
 
 		this.weapons.set(slotType, weapon);
 	}
 
 	private removeWeapon(slotType: SlotType): void {
-		if (this.weapons.get(slotType) === undefined) return;
+		if (this.weapons.get(slotType)) return;
 
 		const weapon = this.weapons.get(slotType);
 		if (weapon) this.weapons.delete(slotType);

@@ -20,7 +20,7 @@ class CharacterController implements OnStart {
 
 	onStart(): void {
 		const player = Players.LocalPlayer;
-		if (player.Character !== undefined) this.onCharacterAdded(player.Character);
+		if (player.Character) this.onCharacterAdded(player.Character);
 		player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
 		this.configCoreGui();
@@ -186,7 +186,7 @@ class CharacterController implements OnStart {
 		if (inputState !== Enum.UserInputState.Begin) return;
 
 		const currentWeapon = this.weaponCharacter?.getCurrentWeapon();
-		if (currentWeapon === undefined || !(currentWeapon instanceof FirearmClientComponent)) return;
+		if (!currentWeapon || !(currentWeapon instanceof FirearmClientComponent)) return;
 		(currentWeapon as FirearmClientComponent).reload();
 	}
 }

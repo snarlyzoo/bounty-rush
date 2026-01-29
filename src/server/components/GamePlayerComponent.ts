@@ -66,7 +66,7 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		if (!this.isAlive) throw "Character is not alive";
 
 		const weapon = this.weapons[slotType];
-		if (weapon === undefined) throw `${slotType} weapon not found`;
+		if (!weapon) throw `${slotType} weapon not found`;
 
 		this.unequip();
 
@@ -378,7 +378,7 @@ class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
 		for (const child of backpack.GetChildren()) {
 			try {
 				const weapon = getSingleComponent(this.components, WeaponComponent, child, "WeaponComponent");
-				if (weapons[weapon.attributes.SlotType] !== undefined)
+				if (weapons[weapon.attributes.SlotType])
 					throw `More than one ${weapon.attributes.SlotType} weapon found`;
 				weapons[weapon.attributes.SlotType] = weapon;
 			} catch (err) {

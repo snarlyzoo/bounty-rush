@@ -16,7 +16,7 @@ const useWeaponCharacter = (): WeaponCharacterComponent | undefined => {
 		];
 
 		const currentWeaponCharacter = characterController.getWeaponCharacter();
-		if (currentWeaponCharacter !== undefined) setWeaponCharacter(currentWeaponCharacter);
+		if (currentWeaponCharacter) setWeaponCharacter(currentWeaponCharacter);
 
 		return () => connections.forEach((connection) => connection.Disconnect());
 	}, [characterController]);
