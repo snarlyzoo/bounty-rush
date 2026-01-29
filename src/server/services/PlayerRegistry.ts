@@ -1,17 +1,17 @@
 import { Components } from "@flamework/components";
 import { OnStart, Service } from "@flamework/core";
-import { Players } from "@rbxts/services";
+import { Players, StarterPlayer } from "@rbxts/services";
 import GamePlayerComponent from "server/components/GamePlayerComponent";
 
 @Service()
 class PlayerRegistry implements OnStart {
-	constructor(private components: Components) {}
 	constructor(private readonly components: Components) {}
 
 	private gamePlayers = new Map<number, GamePlayerComponent>();
 
 	onStart(): void {
 		Players.CharacterAutoLoads = false;
+		StarterPlayer.EnableMouseLockOption = false;
 
 		Players.PlayerAdded.Connect((player) => this.onPlayerAdded(player));
 		Players.PlayerRemoving.Connect((player) => this.onPlayerRemoving(player));

@@ -1,19 +1,20 @@
 import { Components } from "@flamework/components";
 import { Controller, OnStart } from "@flamework/core";
-import { ContextActionService, Players, StarterGui, UserInputService } from "@rbxts/services";
+import { Players, StarterGui, UserInputService } from "@rbxts/services";
 import Signal from "@rbxts/signal";
 import { MovementCharacterComponent, WeaponCharacterComponent } from "client/components/characters";
 import { FirearmClientComponent } from "client/components/weapons/firearms";
 import { Events } from "client/network";
 import { SlotType } from "shared/types/weapons";
 import CameraController from "./CameraController";
+import InputController from "./InputController";
 
 @Controller()
 class CharacterController implements OnStart {
-	constructor(private components: Components, private cameraController: CameraController) {}
 	constructor(
 		private readonly components: Components,
 		private readonly cameraController: CameraController,
+		private readonly inputController: InputController,
 	) {}
 
 	readonly WeaponCharacterAdded = new Signal<(weaponCharacter: WeaponCharacterComponent) => void>();
@@ -23,12 +24,15 @@ class CharacterController implements OnStart {
 	private weaponCharacter: WeaponCharacterComponent | undefined;
 
 	onStart(): void {
+		this.configCoreGui();
+
+		this.cameraController.changeCameraMode(Enum.CameraMode.LockFirstPerson);
+
 		const player = Players.LocalPlayer;
 		if (player.Character) this.onCharacterAdded(player.Character);
 		player.CharacterAdded.Connect((character) => this.onCharacterAdded(character));
 
-		this.configCoreGui();
-		this.setupControls();
+		this.connectInputHandlers();
 
 		print("CharacterController started");
 	}
@@ -50,54 +54,36 @@ class CharacterController implements OnStart {
 		setupResetCallback();
 	}
 
-	private setupControls(): void {
-		this.cameraController.changeCameraMode(Enum.CameraMode.LockFirstPerson);
+	private connectInputHandlers(): void {
+		UserInputService.JumpRequest.Connect(() => this.movementCharacter?.handleJumpRequest());
 
-		UserInputService.JumpRequest.Connect(() => this.onJumpRequest());
+		this.inputController.Character.SprintPressed.Connect(() => this.movementCharacter?.handleSprintAction(true));
+		this.inputController.Character.SprintReleased.Connect(() => this.movementCharacter?.handleSprintAction(false));
 
-		ContextActionService.BindAction(
-			"Sprint",
-			(...args) => this.onSprintAction(...args),
-			false,
-			Enum.KeyCode.LeftShift,
+		this.inputController.Character.CrouchPressed.Connect(() => this.movementCharacter?.handleCrouchAction(true));
+		this.inputController.Character.CrouchReleased.Connect(() => this.movementCharacter?.handleCrouchAction(false));
+
+		this.inputController.Character.EquipPrimaryWeaponPressed.Connect(() =>
+			this.weaponCharacter?.equip(SlotType.Primary),
+		);
+		this.inputController.Character.EquipSecondaryWeaponPressed.Connect(() =>
+			this.weaponCharacter?.equip(SlotType.Secondary),
 		);
 
-		ContextActionService.BindAction(
-			"Crouch",
-			(...args) => this.onCrouchAction(...args),
-			false,
-			Enum.KeyCode.LeftControl,
-			Enum.KeyCode.C,
+		this.inputController.Character.DropWeaponPressed.Connect(() => this.weaponCharacter?.dropCurrentWeapon());
+
+		this.inputController.Character.ActivateWeaponPressed.Connect(() =>
+			this.weaponCharacter?.getCurrentWeapon()?.activate(true),
+		);
+		this.inputController.Character.ActivateWeaponReleased.Connect(() =>
+			this.weaponCharacter?.getCurrentWeapon()?.activate(false),
 		);
 
-		ContextActionService.BindAction(
-			"EquipWeapon",
-			(...args) => this.onEquipWeaponAction(...args),
-			false,
-			Enum.KeyCode.One,
-			Enum.KeyCode.Two,
-		);
-
-		ContextActionService.BindAction(
-			"DropCurrentWeapon",
-			(...args) => this.onDropCurrentWeaponAction(...args),
-			false,
-			Enum.KeyCode.G,
-		);
-
-		ContextActionService.BindAction(
-			"ActivateWeapon",
-			(...args) => this.onActivateWeaponAction(...args),
-			false,
-			Enum.UserInputType.MouseButton1,
-		);
-
-		ContextActionService.BindAction(
-			"ReloadFirearm",
-			(...args) => this.onReloadFirearmAction(...args),
-			false,
-			Enum.KeyCode.R,
-		);
+		this.inputController.Character.ReloadWeaponPressed.Connect(() => {
+			const currentWeapon = this.weaponCharacter?.getCurrentWeapon();
+			if (currentWeapon && currentWeapon instanceof FirearmClientComponent)
+				(currentWeapon as FirearmClientComponent).reload();
+		});
 	}
 
 	private onCharacterAdded(character: Model): void {
@@ -116,6 +102,8 @@ class CharacterController implements OnStart {
 		this.cameraController.setCameraSubject(humanoid);
 		this.cameraController.changeCameraType(Enum.CameraType.Custom);
 
+		this.inputController.enableCharacterContext();
+
 		humanoid.HealthChanged.Connect((health) => {
 			if (health <= 0) humanoid.ChangeState(Enum.HumanoidStateType.Dead);
 		});
@@ -128,70 +116,12 @@ class CharacterController implements OnStart {
 
 			this.cameraController.changeCameraType(Enum.CameraType.Scriptable);
 
+			this.inputController.disableCharacterContext();
+
 			this.CharacterDied.Fire();
 		});
 
 		this.WeaponCharacterAdded.Fire(this.weaponCharacter);
-	}
-
-	private onJumpRequest(): void {
-		this.movementCharacter?.handleJumpRequest();
-	}
-
-	private onSprintAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
-		if (inputState === Enum.UserInputState.Begin) {
-			this.movementCharacter?.handleSprintAction(true);
-		} else if (inputState === Enum.UserInputState.End) {
-			this.movementCharacter?.handleSprintAction(false);
-		}
-	}
-
-	private onCrouchAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
-		if (inputState === Enum.UserInputState.Begin) {
-			this.movementCharacter?.handleCrouchAction(true);
-		} else if (inputState === Enum.UserInputState.End) {
-			this.movementCharacter?.handleCrouchAction(false);
-		}
-	}
-
-	private onEquipWeaponAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
-		if (inputState !== Enum.UserInputState.Begin) return;
-
-		if (inputObject.KeyCode === Enum.KeyCode.One) {
-			this.weaponCharacter?.equip(SlotType.Primary);
-		} else if (inputObject.KeyCode === Enum.KeyCode.Two) {
-			this.weaponCharacter?.equip(SlotType.Secondary);
-		}
-	}
-
-	private onDropCurrentWeaponAction(
-		actionName: string,
-		inputState: Enum.UserInputState,
-		inputObject: InputObject,
-	): void {
-		if (inputState !== Enum.UserInputState.Begin) return;
-
-		this.weaponCharacter?.dropCurrentWeapon();
-	}
-
-	private onActivateWeaponAction(
-		actionName: string,
-		inputState: Enum.UserInputState,
-		inputObject: InputObject,
-	): void {
-		if (inputState === Enum.UserInputState.Begin) {
-			this.weaponCharacter?.getCurrentWeapon()?.activate(true);
-		} else if (inputState === Enum.UserInputState.End) {
-			this.weaponCharacter?.getCurrentWeapon()?.activate(false);
-		}
-	}
-
-	private onReloadFirearmAction(actionName: string, inputState: Enum.UserInputState, inputObject: InputObject): void {
-		if (inputState !== Enum.UserInputState.Begin) return;
-
-		const currentWeapon = this.weaponCharacter?.getCurrentWeapon();
-		if (!currentWeapon || !(currentWeapon instanceof FirearmClientComponent)) return;
-		(currentWeapon as FirearmClientComponent).reload();
 	}
 }
 
