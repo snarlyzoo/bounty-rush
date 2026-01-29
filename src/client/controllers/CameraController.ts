@@ -1,5 +1,5 @@
-import { Controller, OnStart, OnTick } from "@flamework/core";
-import { Workspace } from "@rbxts/services";
+import { Controller, OnStart } from "@flamework/core";
+import { Players, Workspace } from "@rbxts/services";
 
 @Controller()
 class CameraController implements OnStart {
@@ -12,6 +12,18 @@ class CameraController implements OnStart {
 		Workspace.CurrentCamera = this.camera;
 
 		print("CameraController started");
+	}
+
+	changeCameraMode(cameraMode: Enum.CameraMode) {
+		Players.LocalPlayer.CameraMode = cameraMode;
+	}
+
+	changeCameraType(cameraType: Enum.CameraType) {
+		this.camera.CameraType = cameraType;
+	}
+
+	setCameraSubject(cameraSubject: Humanoid | BasePart | undefined) {
+		this.camera.CameraSubject = cameraSubject;
 	}
 }
 
