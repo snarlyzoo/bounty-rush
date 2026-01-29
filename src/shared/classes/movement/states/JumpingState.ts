@@ -1,0 +1,48 @@
+import { Jumping } from "shared/constants/movement";
+import { MovementStateType } from "shared/types/movement";
+import MovementState from "./MovementState";
+
+class JumpingState extends MovementState {
+	readonly stateType = MovementStateType.Jumping;
+
+	enter(prevStateType: MovementStateType) {
+		const groundSensor =
+			prevStateType === MovementStateType.WallRunning ? this.context.wallSensor : this.context.groundSensor;
+		const floor = groundSensor.SensedPart;
+		const normal = floor ? groundSensor.HitNormal : Vector3.yAxis;
+
+		let jumpImpulse = Jumping.IMPULSE;
+		let jumpUpwardBlend: number = Jumping.UPWARD_BLEND;
+		switch (prevStateType) {
+			case MovementStateType.Sliding:
+				jumpImpulse = Jumping.SLIDE_IMPULSE;
+				jumpUpwardBlend = Jumping.SLIDE_UPWARD_BLEND;
+				break;
+			case MovementStateType.WallRunning:
+				jumpImpulse = Jumping.WALL_IMPULSE;
+				jumpUpwardBlend = Jumping.WALL_UPWARD_BLEND;
+				break;
+		}
+		const jumpDir = normal.Lerp(Vector3.yAxis, jumpUpwardBlend).Unit;
+		const jumpForce = jumpImpulse * this.context.mass;
+
+		if (!this.context.performCeilingCheck()) this.context.rootPart.ApplyImpulse(jumpDir.mul(jumpForce));
+
+		if (floor) {
+			floor.ApplyImpulseAtPosition(jumpDir.mul(-jumpForce), groundSensor.HitFrame.Position);
+			groundSensor.SensedPart = undefined;
+		}
+
+		this.context.humanoid.ChangeState(Enum.HumanoidStateType.Jumping);
+
+		this.context.updateLastJumpTick();
+
+		return undefined;
+	}
+
+	update() {
+		return MovementStateType.Freefall;
+	}
+}
+
+export default JumpingState;
