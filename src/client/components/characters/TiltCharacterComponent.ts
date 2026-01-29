@@ -7,7 +7,7 @@ import { R6CharacterInstance } from "shared/types/characters";
 
 @Component()
 class TiltCharacterComponent extends BaseComponent<{}, R6CharacterInstance> {
-	constructor(private cameraController: CameraController) {
+	constructor(private readonly cameraController: CameraController) {
 		super();
 	}
 

@@ -25,7 +25,7 @@ abstract class ProjectileFirearmClientComponent<
 		cameraController: CameraController,
 		characterController: CharacterController,
 		weaponVFXManager: WeaponVFXManager,
-		private projectileCaster: ProjectileCaster,
+		private readonly projectileCaster: ProjectileCaster,
 	) {
 		super(cameraController, characterController, weaponVFXManager);
 	}

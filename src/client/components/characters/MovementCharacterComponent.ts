@@ -24,7 +24,7 @@ class MovementCharacterComponent
 	extends DisposableComponent<{}, MovementCharacterInstance>
 	implements OnStart, OnPhysics, OnRender, OnTick
 {
-	constructor(private cameraController: CameraController) {
+	constructor(private readonly cameraController: CameraController) {
 		super();
 	}
 

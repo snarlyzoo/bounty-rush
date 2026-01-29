@@ -11,6 +11,10 @@ import CameraController from "./CameraController";
 @Controller()
 class CharacterController implements OnStart {
 	constructor(private components: Components, private cameraController: CameraController) {}
+	constructor(
+		private readonly components: Components,
+		private readonly cameraController: CameraController,
+	) {}
 
 	readonly WeaponCharacterAdded = new Signal<(weaponCharacter: WeaponCharacterComponent) => void>();
 	readonly CharacterDied = new Signal<() => void>();

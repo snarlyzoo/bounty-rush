@@ -24,9 +24,9 @@ abstract class FirearmClientComponent<
 	I extends FirearmInstance = FirearmInstance,
 > extends WeaponClientComponent<A, I> {
 	constructor(
-		protected cameraController: CameraController,
+		protected readonly cameraController: CameraController,
 		characterController: CharacterController,
-		protected weaponVFXManager: WeaponVFXManager,
+		protected readonly weaponVFXManager: WeaponVFXManager,
 	) {
 		super(characterController);
 	}

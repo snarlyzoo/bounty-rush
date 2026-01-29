@@ -13,9 +13,9 @@ import WeaponVFXManager from "./WeaponVFXManager";
 @Controller()
 class ReplicationHandler implements OnStart {
 	constructor(
-		private components: Components,
-		private weaponVFXManager: WeaponVFXManager,
-		private projectileCaster: ProjectileCaster,
+		private readonly components: Components,
+		private readonly weaponVFXManager: WeaponVFXManager,
+		private readonly projectileCaster: ProjectileCaster,
 	) {}
 
 	private tiltCharacterMap = new Map<Model, TiltCharacterComponent>();

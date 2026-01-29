@@ -6,7 +6,7 @@ import GamePlayerComponent from "server/components/GamePlayerComponent";
 
 @Service()
 class RemoteHandler implements OnStart {
-	constructor(private playerRegistry: PlayerRegistry) {}
+	constructor(private readonly playerRegistry: PlayerRegistry) {}
 
 	onStart(): void {
 		Events.ResetCharacter.connect((player) => this.onResetCharacter(player));

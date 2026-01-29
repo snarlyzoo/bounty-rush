@@ -18,7 +18,7 @@ abstract class WeaponClientComponent<
 	extends DisposableComponent<A, I>
 	implements OnStart
 {
-	constructor(protected characterController: CharacterController) {
+	constructor(protected readonly characterController: CharacterController) {
 		super();
 	}
 

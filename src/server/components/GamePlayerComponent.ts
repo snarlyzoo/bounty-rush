@@ -21,7 +21,7 @@ type WeaponsMap = Partial<Record<SlotType, WeaponComponent>>;
 
 @Component()
 class GamePlayerComponent extends BaseComponent<{}, Player> implements OnStart {
-	constructor(private components: Components) {
+	constructor(private readonly components: Components) {
 		super();
 	}
 

@@ -14,7 +14,7 @@ import { getSingleComponent } from "shared/utils/components";
 
 @Component()
 class WeaponCharacterComponent extends DisposableComponent<{}, WeaponCharacterInstance> implements OnStart, OnRender {
-	constructor(private components: Components, private cameraController: CameraController) {
+	constructor(private readonly components: Components, private readonly cameraController: CameraController) {
 		super();
 	}
 

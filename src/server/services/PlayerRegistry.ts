@@ -6,6 +6,7 @@ import GamePlayerComponent from "server/components/GamePlayerComponent";
 @Service()
 class PlayerRegistry implements OnStart {
 	constructor(private components: Components) {}
+	constructor(private readonly components: Components) {}
 
 	private gamePlayers = new Map<number, GamePlayerComponent>();
 

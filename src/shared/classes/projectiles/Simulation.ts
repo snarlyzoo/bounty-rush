@@ -10,7 +10,7 @@ class Simulation {
 
 	private frameStartTick = 0;
 
-	constructor(private actor: Actor, private folder: Folder) {
+	constructor(private readonly actor: Actor, private readonly folder: Folder) {
 		this.actor.BindToMessage("CastProjectile", (origin, direction, raycastParams, projectileModifier) =>
 			this.onCastProjectile(origin, direction, raycastParams, projectileModifier),
 		);
