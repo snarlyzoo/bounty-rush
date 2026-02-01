@@ -4,8 +4,8 @@ import { Events } from "client/network";
 import { HitscanFirearmAttributes, HitscanFirearmInstance } from "shared/types/weapons";
 import FirearmClientComponent from "./FirearmClientComponent";
 
-@Component()
-abstract class HitscanFirearmClientComponent<
+@Component({ tag: "HitscanFirearm" })
+class HitscanFirearmClientComponent<
 	A extends HitscanFirearmAttributes = HitscanFirearmAttributes,
 > extends FirearmClientComponent<A, HitscanFirearmInstance> {
 	override fireBullet(origin: Vector3, direction: Vector3, cluster = false): RaycastResult | undefined {

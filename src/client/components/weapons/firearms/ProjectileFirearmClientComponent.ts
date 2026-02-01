@@ -12,13 +12,14 @@ import { ProjectileFirearmAttributes, ProjectileFirearmInstance } from "shared/t
 import FirearmClientComponent from "./FirearmClientComponent";
 
 @Component({
+	tag: "ProjectileFirearm",
 	defaults: {
 		ProjectileSpeed: DEFAULT_PROJECTILE_MODIFIER.speed,
 		ProjectileAcceleration: DEFAULT_PROJECTILE_MODIFIER.acceleration,
 		ProjectileLifetime: DEFAULT_PROJECTILE_MODIFIER.lifetime,
 	},
 })
-abstract class ProjectileFirearmClientComponent<
+class ProjectileFirearmClientComponent<
 	A extends ProjectileFirearmAttributes = ProjectileFirearmAttributes,
 > extends FirearmClientComponent<A, ProjectileFirearmInstance> {
 	constructor(

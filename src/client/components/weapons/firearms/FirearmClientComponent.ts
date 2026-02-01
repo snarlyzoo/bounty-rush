@@ -6,6 +6,7 @@ import CameraController from "client/controllers/CameraController";
 import CharacterController from "client/controllers/CharacterController";
 import WeaponVFXManager from "client/controllers/WeaponVFXManager";
 import { Events } from "client/network";
+import { HITBOX_COLLISION_GROUP } from "shared/constants/characters";
 import {
 	FireMode,
 	FirearmAttributes,
@@ -49,6 +50,7 @@ abstract class FirearmClientComponent<
 
 		if (this.weaponCharacter) {
 			this.raycastParams.FilterDescendantsInstances = [this.weaponCharacter.instance];
+			this.raycastParams.CollisionGroup = HITBOX_COLLISION_GROUP;
 			this.raycastParams.FilterType = Enum.RaycastFilterType.Exclude;
 		}
 
@@ -131,7 +133,7 @@ abstract class FirearmClientComponent<
 		this.fireBullet(origin, direction);
 		this.attributes.AmmoCount--;
 
-		this.weaponVFXManager.renderFireEffects(this);
+		this.weaponVFXManager.renderFirearmVFX(this);
 
 		this.characterAnimationTracks.Fire?.Play(0);
 		this.viewmodelAnimationTracks.Fire?.Play(0);

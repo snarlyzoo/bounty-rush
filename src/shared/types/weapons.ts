@@ -44,15 +44,17 @@ export interface FirearmInstance extends WeaponInstance {
 		Viewmodel: Folder & FirearmAnimations;
 	};
 	Handle: BasePart & {
-		Barrel: Attachment & {
-			Flash: ParticleEmitter;
-			Smoke: ParticleEmitter;
-		};
+		Barrel: Attachment & FirearmVFX;
 	};
 }
 
 export interface FirearmAnimations extends WeaponAnimations {
 	Reload?: Animation;
+}
+
+export interface FirearmVFX {
+	MuzzleFlash?: ParticleEmitter;
+	Smoke?: ParticleEmitter;
 }
 
 export interface BurstFirearmAttributes extends FirearmAttributes {

@@ -4,6 +4,7 @@ import { ProjectileFirearmAttributes, ProjectileFirearmInstance } from "shared/t
 import FirearmComponent from "./FirearmComponent";
 
 @Component({
+	tag: "ProjectileFirearm",
 	defaults: {
 		ProjectileSpeed: DEFAULT_PROJECTILE_MODIFIER.speed,
 		ProjectileAcceleration: DEFAULT_PROJECTILE_MODIFIER.acceleration,

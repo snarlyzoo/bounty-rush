@@ -1,3 +1,5 @@
+export const HITBOX_COLLISION_GROUP = "Hitbox";
+
 export const TiltCharacters = {
 	R6_JOINT_CFRAMES: {
 		Neck: new CFrame(0, 1, 0),

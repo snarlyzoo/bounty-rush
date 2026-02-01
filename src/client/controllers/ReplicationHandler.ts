@@ -59,7 +59,7 @@ class ReplicationHandler implements OnStart {
 			if (prefab && prefab.IsA("Beam"))
 				this.weaponVFXManager.renderBeam(firearm.instance.Handle.Barrel.WorldPosition, endPosition, prefab);
 
-			this.weaponVFXManager.renderFireEffects(firearm);
+			this.weaponVFXManager.renderFirearmVFX(firearm);
 		} catch (err) {
 			warn(`Failed to render hitscan for firearm ${firearmInstance.Name}: ${err}`);
 		}
@@ -82,7 +82,7 @@ class ReplicationHandler implements OnStart {
 				);
 			}
 
-			this.weaponVFXManager.renderFireEffects(firearm);
+			this.weaponVFXManager.renderFirearmVFX(firearm);
 		} catch (err) {
 			warn(`Failed to render hitscan cluster for firearm ${firearmInstance.Name}: ${err}`);
 		}
@@ -117,7 +117,7 @@ class ReplicationHandler implements OnStart {
 				this.projectileCaster.castProjectile(origin, velocity, raycastParams, projectileModifier);
 			}
 
-			this.weaponVFXManager.renderFireEffects(firearm);
+			this.weaponVFXManager.renderFirearmVFX(firearm);
 		} catch (err) {
 			warn(`Failed to render projectile for firearm ${firearmInstance.Name}: ${err}`);
 		}

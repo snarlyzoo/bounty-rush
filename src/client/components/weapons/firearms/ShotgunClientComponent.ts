@@ -26,7 +26,7 @@ class ShotgunClientComponent extends HitscanFirearmClientComponent<ShotgunAttrib
 		}
 		this.attributes.AmmoCount--;
 
-		this.weaponVFXManager.renderFireEffects(this);
+		this.weaponVFXManager.renderFirearmVFX(this);
 
 		this.characterAnimationTracks.Fire?.Play(0);
 		this.viewmodelAnimationTracks.Fire?.Play(0);

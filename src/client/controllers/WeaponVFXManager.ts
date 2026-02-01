@@ -2,6 +2,7 @@ import { Controller, OnStart } from "@flamework/core";
 import { RunService, Workspace } from "@rbxts/services";
 import { FirearmComponent } from "shared/components/weapons/firearms";
 import { WeaponVFXConfig } from "shared/constants/weapons";
+import { FirearmVFX } from "shared/types/weapons";
 
 type QueueItem = {
 	beam: Beam;
@@ -23,6 +24,8 @@ class WeaponVFXManager implements OnStart {
 	};
 
 	private destructionQueue: QueueItem[] = [];
+
+	private firearmVFXCache = new Map<FirearmComponent, FirearmVFX>();
 
 	onStart(): void {
 		this.folder.Name = "WEAPON_VISUAL_EFFECTS";
@@ -59,9 +62,19 @@ class WeaponVFXManager implements OnStart {
 		});
 	}
 
-	renderFireEffects(firearm: FirearmComponent): void {
-		firearm.instance.Handle.Barrel.Flash.Emit(1);
-		firearm.instance.Handle.Barrel.Smoke.Emit(1);
+	renderFirearmVFX(firearm: FirearmComponent): void {
+		let weaponVFX = this.firearmVFXCache.get(firearm);
+		if (!weaponVFX) {
+			weaponVFX = {};
+			for (const child of firearm.instance.Handle.Barrel.GetChildren() as ParticleEmitter[]) {
+				weaponVFX[child.Name as keyof FirearmVFX] = child;
+			}
+			this.firearmVFXCache.set(firearm, weaponVFX);
+			firearm.instance.Destroying.Connect(() => this.firearmVFXCache.delete(firearm));
+		}
+
+		weaponVFX.MuzzleFlash?.Emit(1);
+		weaponVFX.Smoke?.Emit(5);
 	}
 
 	private growPool(amount: number): void {
